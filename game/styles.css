@@ -66,7 +66,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .waybill, .reason, .rival, .code, .checks { border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); } /* paper, ruled like the form on a parcel */
 
 /* Arena */
-.arena { gap: 0.32rem; }
+.arena { gap: 0.32rem; clip-path: inset(-0.4rem -100vw -2rem); }
 .order-line { display: flex; align-items: baseline; gap: 1.6rem; }
 .order-line > * { white-space: nowrap; }
 .order-line h1 { font-size: 1.85rem; line-height: 1.1; }
@@ -78,7 +78,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .plate dt { font-size: 1.45rem; font-weight: 700; white-space: nowrap; }
 .plate dd { color: var(--quiet); font-size: 1.1rem; white-space: nowrap; }
 .trucks { position: relative; display: flex; justify-content: space-between; }
-.trucks::before { content: ''; position: absolute; left: 50%; bottom: -0.45rem; width: 100vw; height: 2.35rem; margin-left: -50vw; background: linear-gradient(#8d9a95 0.12rem, #b7c2bd 0 0.34rem, #a7b4af 0); } /* the road */
+.trucks::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -13.9rem; width: 100vw; height: 31.25rem; margin-left: -50vw; background: linear-gradient(transparent 84%, var(--floor) 96%), url(art/yard.webp) 50% 0 / 162.5rem 100% repeat-x; } /* the depot's yard, from the wall behind the trucks to the rule in front */
 .truck { position: relative; width: 36.75rem; height: 13.4rem; }
 .truck > img { position: absolute; left: -1.25rem; top: -0.5rem; width: 39.25rem; }
 .truck > :not(img) { position: absolute; }

@@ -1,5 +1,5 @@
-"""Models and renders the pictures in game/art: the two trucks, the bots who drive them, and the crates, blocks, rule and
-post of the ruler.
+"""Models and renders the pictures in game/art: the two trucks, the bots who drive them, the crates, blocks, rule and
+post of the ruler, and the depot's yard they all stand in.
 
     blender -b -P art/render.py -- [names to render, default all]
 
@@ -422,6 +422,60 @@ def post(_colour=None, _mirror=False):
     return (0.0, 0.3, -0.03, 0.87)
 
 
+def concrete(name, pale, dark, size):
+    look = material(name, pale, rough=0.9)
+    nodes, links = look.node_tree.nodes, look.node_tree.links
+    ramp = nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.32, rgb(dark)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.68, rgb(pale)
+    stains = nodes.new('ShaderNodeTexNoise')
+    stains.inputs['Scale'].default_value = size
+    stains.inputs['Detail'].default_value = 7.0
+    place = nodes.new('ShaderNodeNewGeometry')
+    links.new(place.outputs['Position'], stains.inputs['Vector'])
+    links.new(stains.outputs['Fac'], ramp.inputs['Fac'])
+    links.new(ramp.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
+    return look
+
+
+def yard(_colour=None, _mirror=False):
+    """
+    Where it all happens: the ground from the rule (y = 0) back to the trucks (y = 10.8) and the depot's wall (y = 12.5).
+    The page shows the 12 units in the middle; the doors to the left and right are for wider windows.
+    """
+    model = Model(12.0, False)
+    ground = concrete('ground', '#dee4e2', '#d1d9d6', 0.35)
+    joint = material('joint', '#b4bfba', rough=0.95)
+    paint = material('marking', '#f8faf9', rough=0.8)
+    wall = material('wall', '#e6ebea', rough=0.8)
+    rib = material('rib', '#d3dbd8', rough=0.8)
+    sign = material('sign', '#eef2f1', rough=0.8)
+    foot = material('plinth', '#8d9a95', rough=0.9)
+    door = material('door', '#c3cecb', rough=0.6)
+    dark = material('steel', '#33433e', rough=0.6)
+    yellow = material('rule', '#ffc000', rough=0.5)
+    far = 12.5
+    model.box(-15, 27, -0.4, 0.0, ground, -4, far, bevel=0)
+    for y in (3.1, 6.6):
+        model.box(-15, 27, -0.01, 0.0012, joint, y, y + 0.05, bevel=0)
+    for i in range(-9, 17):
+        model.box(i * 1.6 + 0.2, i * 1.6 + 1.0, -0.01, 0.0015, paint, 8.55, 8.85, bevel=0)
+    model.box(-15, 27, 0.0, 4.5, wall, far, far + 0.5, bevel=0)
+    for i in range(-50, 91):
+        model.box(i * 0.3, i * 0.3 + 0.03, 0.28, 4.5, rib, far - 0.03, far + 0.1, bevel=0)
+    model.box(-15, 27, 0.0, 0.28, foot, far - 0.12, far + 0.1, bevel=0.02)
+    model.box(-15, 27, 1.93, 4.5, sign, far - 0.35, far + 0.1, bevel=0.02)   # a smooth band behind the line of text
+    for x in (-8.6, -4.4, 13.4, 17.6):
+        model.box(x - 0.12, x + 3.12, 0.0, 1.72, dark, far - 0.1, far + 0.1, bevel=0.03)
+        for i in range(7):
+            model.box(x, x + 3.0, 0.28 + i * 0.19, 0.455 + i * 0.19, door, far - 0.14, far, bevel=0.02)
+        for post_x in (x - 0.42, x + 3.42):
+            for i in range(4):
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.11, depth=0.2, vertices=32, location=(post_x, far - 0.5, 0.1 + i * 0.2))
+                finish(bpy.context.object, yellow if i % 2 else dark)
+    return (-7.0, 19.0, -0.3, 4.7)
+
+
 def light(name, way, power, spread):
     """A sun shining along `way`. It is equally bright everywhere, so parts drawn side by side match."""
     lamp = bpy.data.lights.new(name, 'SUN')
@@ -533,10 +587,11 @@ PICTURES = {
     'bot-falke': (falke, None, False),
     'bot-zufall': (zufall, None, False),
     'bot-mine': (mine, None, False),
+    'yard': (yard, None, False),
 }
 
 wanted = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 os.makedirs(OUT, exist_ok=True)
 for title, (make, tint, turned) in PICTURES.items():
     if not wanted or title in wanted:
-        render(title, make, tint, turned, shadow=not title.startswith('bot-'))
+        render(title, make, tint, turned, shadow=not title.startswith('bot-') and title != 'yard')
