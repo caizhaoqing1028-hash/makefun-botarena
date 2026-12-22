@@ -26,8 +26,8 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 | Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. |
 | Replay | Any order of a finished duel, the bid that would have won it, and how the duel would have ended then. |
 | Leaderboard | Every bot against every other on the same seeds, and who beats whom. |
-| Compare | Two versions of a bot against the same rivals and seeds, and every order whose result changed. |
-| Developer | Write a bot, run it, save versions, move duel logs in and out as JSON. |
+| Compare | Two versions of a bot against the same rivals and seeds, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
+| Developer | Write a bot, run it, open any of its 60 orders, save versions, move duel logs in and out as JSON. |
 
 Space plays and pauses, the arrow keys step, Home and End jump to the first and last order.
 
@@ -85,12 +85,12 @@ node --test tests/*.test.mjs
 node tools/take-screenshots.mjs
 ```
 
-`rules.test.mjs` covers the rules, determinism, logs, replays, the league and the comparison. The other two drive the real page in
+`rules.test.mjs` covers the rules, determinism, logs, replays, the league and the comparison. The other three drive the real page in
 Chrome (set `CHROME` if it is not in the usual place): every number and crate on 180 orders is compared with the engine, typed bots
 crash, loop and cheat, logs go out, come back and get tampered with. The second command takes the pictures in `screenshots/` from the
 running page.
 
-The trucks, crates and the rule are our own models: `blender -b -P art/render.py` builds them from code and renders `game/art/`.
+The trucks, the crates, the rule and the bots' faces are our own models: `blender -b -P art/render.py` builds them from code and renders `game/art/`.
 
 `main.ts` copies `game/` and `screenshots/` to the output folder and writes `dossier.json` with make.fun's own library,
 [`vendor/makefun-game.ts`](vendor/makefun-game.ts), which is unchanged. No other library is used.
