@@ -1,0 +1,94 @@
+# BotArena
+
+[![make.fun bounty](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/competitions/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
+[![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/caizhaoqing1028-hash/makefun-botarena/rank.svg)](https://make.fun/competitions/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
+[![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/caizhaoqing1028-hash/makefun-botarena/reward.svg)](https://make.fun/competitions/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
+
+Two bots bid for the same 30 delivery orders, twice, with sealed bids. You watch the duel, open it again from its seed,
+see which single bid would have turned it, and find every order that a new version of your bot changed.
+
+![Taktik v2 and Marge bid on order 15](screenshots/1-arena.png)
+
+## Open it
+
+The page is plain files in `game/`: no build step, no packages, no network. Any static web server will do. With Node 22 or later:
+
+```
+node tools/serve.mjs
+```
+
+Then open the address it prints. A link holds the seed, both bots and the order, so it opens the same moment of the same duel again:
+`#/replay?seed=943&a=taktik-2&b=marge&step=41`.
+
+| Screen | What it is for |
+| --- | --- |
+| Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. |
+| Replay | Any order of a finished duel, the bid that would have won it, and how the duel would have ended then. |
+| Leaderboard | Every bot against every other on the same seeds, and who beats whom. |
+| Compare | Two versions of a bot against the same rivals and seeds, and every order whose result changed. |
+| Developer | Write a bot, run it, save versions, move duel logs in and out as JSON. |
+
+Space plays and pauses, the arrow keys step, Home and End jump to the first and last order.
+
+## The rules it plays by
+
+All of them are in [`game/sealed-bid-rules.js`](game/sealed-bid-rules.js).
+
+- 30 orders, each 1 to 5 units with a ceiling of 8 to 28 points. Each bot starts with 24 units of capacity.
+- A bid is a whole number above the cost (3 points a unit), not above the ceiling, for an order that still fits. A bid equal to the cost is not valid.
+- The lowest valid bid wins. Equal bids go to seat 1. With no valid bid the order goes to nobody.
+- The winner spends the units and earns its bid minus the cost.
+- The same 30 orders are then played again with the seats swapped, and both bots start again at 24. The higher total wins the duel, equal totals are a draw.
+
+## Write a bot
+
+A bot is one function. It is asked once per order and returns a whole number, or `null` to pass:
+
+```js
+export default function bid(view, random) {
+  const { size, ceiling, capacity, cost, ordersLeft } = view;
+  if (size > capacity) return null;
+  return Math.round(cost + (ceiling - cost) * 0.5);
+}
+```
+
+| In `view` | |
+| --- | --- |
+| `size` | units the order needs, 1 to 5 |
+| `ceiling` | the most it pays, 8 to 28 |
+| `capacity` | units this bot has left in this playing |
+| `cost` | `size` × 3; a bid must be above it |
+| `ordersLeft` | orders still to come after this one |
+
+Nothing a bot is given tells it the rival's bid. The same view must always give the same answer, or the duel could not be replayed:
+for luck, call `random()`, which repeats with the seed.
+
+**On the page:** open Developer, paste the function, press Run a duel. Save version keeps it in your browser, and it then appears in every bot menu.
+Typed code runs in a worker without network, clock or `Math.random`, is stopped after three seconds, and its mistakes are reported with their line.
+
+**In the code:** add an entry to `BUILT_IN_BOTS` in [`game/built-in-bots.js`](game/built-in-bots.js) with an `id`, `name`, `version`, a line `about` it, and `bid`. It joins the leaderboard and every menu.
+
+## Duel logs
+
+Export writes the seed, both bots, the rules and all 60 settled orders as JSON, with a hash: the first eight digits of the SHA-256 of the log's
+text with sorted keys. The same seed and bots always give the same hash. Import checks four things and names what fails:
+the hash, that every result follows from the bids, that the orders are the ones the seed gives, and that the bots, asked again, bid the same.
+The bars beside the hash are the same eight digits in Code 39, so a scanner reads them.
+
+## Tests and screenshots
+
+```
+node --test tests/rules.test.mjs
+node --test tests/browser.test.mjs
+node tools/take-screenshots.mjs
+```
+
+The first covers the rules, determinism, logs, replays, the league and the comparison. The second drives the real page in Chrome
+(set `CHROME` if it is not in the usual place). The third takes the pictures in `screenshots/` from the running page.
+
+`main.ts` copies `game/` and `screenshots/` to the output folder and writes `dossier.json` with make.fun's own library,
+[`vendor/makefun-game.ts`](vendor/makefun-game.ts), which is unchanged. No other library is used.
+
+## License
+
+[MIT](LICENSE)

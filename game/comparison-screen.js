@@ -1,0 +1,140 @@
+// Two versions of one bot on the same rivals, seeds and orders, and every order whose result changed.
+import { seedsFrom } from './round-robin-leaderboard.js';
+import { runTask } from './bot-sandbox.js';
+import { VERSION_NOTES, botLabel } from './built-in-bots.js';
+import { html, icon, paint, plural, signed } from './page-parts.js';
+
+export function openComparison(root, app) {
+  const { compare } = app.settings;
+  let report = null;
+  root.innerHTML = '<section class="compare"><div data-part="head"></div><div class="rivals" data-part="rivals"></div><div data-part="changes"></div></section>';
+  const part = (name) => root.querySelector(`[data-part="${name}"]`);
+
+  async function run() {
+    try {
+      report = await runTask({ kind: 'compare', versions: compare.versions.map(app.botRef), rivals: compare.rivals.map(app.botRef), seeds: seedsFrom(compare.first, compare.count) });
+      if (!report.duels[compare.duel]) compare.duel = clearest(report.duels);
+      draw();
+    } catch (error) {
+      report = null;
+      paint(part('head'), html`<h1>The comparison stopped</h1><p class="problem">${error.message}</p>`);
+      paint(part('rivals'), [0, 1, 2].map((slot) => html`<section class="rival">${botMenu(app, `rival-${slot}`, `Rival ${slot + 1}`, compare.rivals[slot])}</section>`));
+      paint(part('changes'), html`<p>${botMenu(app, 'x', 'Before', compare.versions[0])} ${botMenu(app, 'y', 'After', compare.versions[1])}</p>`);
+    }
+  }
+
+  function draw() {
+    paint(part('head'), html`<h1>${verdict(report)}</h1><p>${noteFor(report)}</p>`);
+    paint(part('rivals'), compare.rivals.map((id, slot) => rivalCard(app, report, slot, compare.duel)));
+    paint(part('changes'), changesIn(app, report, compare));
+  }
+
+  root.onclick = (event) => {
+    const pick = event.target.closest('[data-pick]');
+    const open = event.target.closest('[data-open]');
+    if (pick) { compare.duel = Number(pick.dataset.pick); draw(); }
+    if (open) {
+      const { seed, rival } = report.duels[compare.duel];
+      app.openDuel(seed, [open.dataset.open, rival.id], 'replay', Number(open.dataset.at));
+    }
+  };
+  root.onchange = ({ target }) => {
+    if (target.name === 'x') compare.versions[0] = target.value;
+    else if (target.name === 'y') compare.versions[1] = target.value;
+    else compare.rivals[Number(target.name.slice(-1))] = target.value;
+    compare.duel = null;
+    run();
+  };
+  const ready = run();
+  return { draw: run, ready, stop() {}, keys: {} };
+}
+
+/** The duel to open first: one the newer version turned into a win, with the fewest changes to read; failing that, the biggest swing. */
+function clearest(duels) {
+  const turned = duels.map((duel, index) => ({ duel, index })).filter(({ duel }) => duel.x.winner !== 0 && duel.y.winner === 0).sort((p, q) => p.duel.changes.length - q.duel.changes.length);
+  if (turned.length > 0) return turned[0].index;
+  return duels.reduce((best, duel, i) => (Math.abs(duel.difference) > Math.abs(duels[best].difference) ? i : best), 0);
+}
+
+const shortName = (bot, other) => (bot.name === other.name ? `v${bot.version}` : botLabel(bot));
+
+function verdict({ versions: [older, newer], duels, x, y }) {
+  if (x.points === y.points) return `${botLabel(older)} and ${shortName(newer, older)} take ${x.points} points each`;
+  if (y.points > x.points) return `${botLabel(newer)} wins ${y.wins} of ${duels.length} duels, ${shortName(older, newer)} won ${x.wins}`;
+  return `${botLabel(newer)} wins only ${y.wins} of ${duels.length} duels, ${shortName(older, newer)} won ${x.wins}`;
+}
+
+function noteFor({ versions: [older, newer], changed }) {
+  const known = older.name === newer.name && older.version === newer.version - 1 ? VERSION_NOTES[newer.id] : null;
+  return `${known ?? 'Both met the same rivals on the same seeds and orders.'} ${plural(changed.length, 'order')} ended differently.`;
+}
+
+const botMenu = (app, name, label, value) => html`<label><span class="hidden">${label}</span><select name="${name}">${app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === value ? html` selected` : ''}>${bot.label}</option>`)}</select></label>`;
+
+/** One rival: duels won before and after, average score, and a button for each seed. */
+function rivalCard(app, { duels }, slot, chosen) {
+  const each = duels.length / 3;
+  const own = duels.map((duel, index) => ({ ...duel, index })).slice(slot * each, (slot + 1) * each);
+  const won = (version) => own.filter((duel) => duel[version].winner === 0).length;
+  const average = (version) => (own.reduce((sum, duel) => sum + duel[version].total[0], 0) / each).toFixed(0);
+  return html`<section class="rival">
+    ${botMenu(app, `rival-${slot}`, `Rival ${slot + 1}`, own[0].rival.id)}<p class="wins">${won('x')} ${icon('to')} ${won('y')}</p>
+    <p>Average score ${average('x')} ${icon('to')} ${average('y')}</p><p>of ${plural(each, 'duel')} won</p>
+    <div class="seeds">${own.map((duel) => html`<button data-pick="${duel.index}" aria-pressed="${duel.index === chosen}" title="Seed ${duel.seed}: ${duel.x.total.join(' to ')} became ${duel.y.total.join(' to ')}"><small>Seed ${duel.seed}</small><b class="${tone(duel.difference)}">${signed(duel.difference)}</b></button>`)}</div>
+  </section>`;
+}
+
+const tone = (difference) => (difference > 0 ? 'gain' : difference < 0 ? 'drop' : '');
+
+/** The chosen duel: both versions' results on every changed order, first as a picture, then as a list. */
+function changesIn(app, { duels, versions }, { duel: chosen }) {
+  const duel = duels[chosen];
+  const { x, y, changes, rival, seed } = duel;
+  const [older, newer] = versions;
+  const outcome = ({ winner }) => (winner === 0 ? 'win' : winner === null ? 'draw' : 'loss');
+  const turned = outcome(x) === outcome(y) ? `still a ${outcome(y)}` : `a ${outcome(x)} became a ${outcome(y)}`;
+  return html`<h2>${botLabel(rival)}, seed ${seed}: ${plural(changes.length, 'order')} changed, ${turned}</h2>
+    ${changeChart(app, duel, versions)}
+    <p>${changes.length === 0 ? 'Both versions got the same result on every order.' : html`Yellow: ${shortName(newer, older)} answered differently. Grey: a knock-on of the capacity that left it.`} ${botLabel(rival)} scored ${x.total[1]}${x.total[1] === y.total[1] ? ' both times' : ` and then ${y.total[1]}`}.</p>
+    <table class="changes"><thead><tr><th class="name">Order</th><th>Units</th><th>Ceiling</th><th>${botLabel(older)}</th><th>${botLabel(newer)}</th><th>Points</th><th class="name">Why</th><th>Replay it</th></tr></thead>
+      <tbody>${changes.map((change) => changeRow(change, versions))}</tbody></table>`;
+}
+
+function changeChart(app, { x, y, changes }, [older, newer]) {
+  const most = Math.max(1, ...changes.flatMap(({ before, after }) => [earned(before), earned(after)]));
+  const column = (change) => {
+    const { before, after, step, cause } = change;
+    const height = (result) => `${((earned(result) / most) * 100).toFixed(1)}%`;
+    return html`<button class="change ${cause}" data-open="${newer.id}" data-at="${step}" title="${orderName(before)}: ${resultOf(before)} became ${resultOf(after)}. Open the replay">
+      <span class="older">${earned(before) > 0 ? html`<i style="height:${height(before)}"></i><b>${signed(before.profit)}</b>` : html`<small>${shortReason(before)}</small>`}</span>
+      <em>${before.order}</em>
+      <span class="newer">${earned(after) > 0 ? html`<i style="height:${height(after)}"></i><b>${signed(after.profit)}</b>` : html`<small>${shortReason(after)}</small>`}</span>
+    </button>`;
+  };
+  const groups = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
+  return html`<div class="chart${changes.length > 24 ? ' dense' : ''}" style="--n:${Math.max(changes.length, 12)}">
+    <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${x.total[0]}</b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${y.total[0]}</b></p></div>
+    ${groups.map((group, i) => group.length > 0 && html`<div class="playing" style="flex-grow:${group.length}" role="group" aria-label="Playing ${i + 1}"><h3>Playing ${i + 1}</h3>${group.map(column)}</div>`)}
+  </div>`;
+}
+
+const earned = (step) => (step.winner === 0 ? step.profit : 0);
+const orderName = (step) => `Playing ${step.playing}, order ${step.order}`;
+
+function shortReason(step) {
+  if (step.size > step.capacityBefore[0]) return `${step.capacityBefore[0]} left`;
+  return step.bids[0] === null ? 'pass' : step.checks[0] === 'valid' ? 'lost' : 'invalid';
+}
+
+function resultOf(step) {
+  if (step.winner === 0) return `bid ${step.bids[0]}, won ${signed(step.profit)}`;
+  if (step.size > step.capacityBefore[0]) return `${plural(step.capacityBefore[0], 'unit')} left`;
+  if (step.bids[0] === null) return 'passed';
+  return step.checks[0] === 'valid' ? `bid ${step.bids[0]}, lost to ${step.bids[1]}` : `bid ${step.bids[0]}, not valid`;
+}
+
+function changeRow({ before, after, step, difference, cause }, [older, newer]) {
+  const why = cause === 'direct' ? 'A different answer' : before.capacityBefore[0] !== after.capacityBefore[0] ? `${before.capacityBefore[0]} units left became ${after.capacityBefore[0]}` : `The rival's ${before.capacityBefore[1]} units left became ${after.capacityBefore[1]}`;
+  return html`<tr class="${cause}"><th class="name" scope="row">${orderName(before)}</th><td>${before.size}</td><td>${before.ceiling}</td><td>${resultOf(before)}</td><td>${resultOf(after)}</td><td><b class="${tone(difference)}">${signed(difference)}</b></td><td class="name">${why}</td>
+    <td><button data-open="${older.id}" data-at="${step}">v${older.version}</button> <button data-open="${newer.id}" data-at="${step}">v${newer.version}</button></td></tr>`;
+}
