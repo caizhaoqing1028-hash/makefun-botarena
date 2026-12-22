@@ -43,7 +43,7 @@ option { color: var(--ink); font-size: 1.2rem; font-weight: 400; }
 .drop, .problem { color: var(--drop); }
 
 /* The label: a yellow band that says exactly what was played. */
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 2rem; min-height: 6rem; padding: 0.3rem var(--side-room) 0.4rem; background: var(--label); border-bottom: 0.3rem solid var(--ink); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 2rem; min-height: 5.7rem; padding: 0.2rem var(--side-room) 0.2rem; background: var(--label); border-bottom: 0.3rem solid var(--ink); }
 .brand img { width: 2.5rem; height: 2.68rem; margin: 0 0.6rem 0 -0.2rem; vertical-align: -0.45rem; }
 .brand { display: block; font-size: 2.6rem; line-height: 1.15; font-weight: 700; text-decoration: none; }
 .brand span { font-weight: 400; }
@@ -71,7 +71,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .order-line h1 { font-size: 1.85rem; line-height: 1.2; }
 .order-line p { font-size: 1.5rem; }
 .order-line .verdict { margin-left: auto; color: var(--side, var(--ink)); font-size: 1.85rem; line-height: 1.2; font-weight: 700; }
-.plate { display: flex; justify-content: space-between; line-height: 1.12; }
+.plate { display: flex; justify-content: space-between; margin: 0.2rem 0 0.15rem; line-height: 1.12; }
 .plate div + div { padding-left: 0.8rem; border-left: 0.12rem solid #a7b4af; }
 .plate dt { font-size: 1.45rem; font-weight: 700; }
 .plate dd { color: var(--quiet); font-size: 1.08rem; white-space: nowrap; }
