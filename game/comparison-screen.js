@@ -1,22 +1,23 @@
 // Two versions of one bot on the same rivals, seeds and orders, and every order whose result changed.
 import { seedsFrom } from './round-robin-leaderboard.js';
-import { runTask } from './bot-sandbox.js';
+import { oneAtATime } from './bot-sandbox.js';
 import { VERSION_NOTES, botLabel } from './built-in-bots.js';
 import { html, icon, paint, plural, signed } from './page-parts.js';
 
 export function openComparison(root, app) {
   const { compare } = app.settings;
-  let report = null;
+  const line = oneAtATime();
+  let report = null; // null while a comparison is being played
   root.innerHTML = '<section class="compare"><div data-part="head"></div><div class="rivals" data-part="rivals"></div><div data-part="changes"></div></section>';
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
 
   async function run() {
+    report = null;
     try {
-      report = await runTask({ kind: 'compare', versions: compare.versions.map(app.botRef), rivals: compare.rivals.map(app.botRef), seeds: seedsFrom(compare.first, compare.count) });
+      report = await line.run({ kind: 'compare', versions: compare.versions.map(app.botRef), rivals: compare.rivals.map(app.botRef), seeds: seedsFrom(compare.first, compare.count) });
       if (!report.duels[compare.duel]) compare.duel = clearest(report.duels);
       draw();
     } catch (error) {
-      report = null;
       paint(part('head'), html`<h1>The comparison stopped</h1><p class="problem">${error.message}</p>`);
       paint(part('rivals'), [0, 1, 2].map((slot) => html`<section class="rival">${botMenu(app, `rival-${slot}`, `Rival ${slot + 1}`, compare.rivals[slot])}</section>`));
       paint(part('changes'), html`<p>${botMenu(app, 'x', 'Before', compare.versions[0])} ${botMenu(app, 'y', 'After', compare.versions[1])}</p>`);
@@ -30,6 +31,7 @@ export function openComparison(root, app) {
   }
 
   root.onclick = (event) => {
+    if (report === null) return;
     const pick = event.target.closest('[data-pick]');
     const open = event.target.closest('[data-open]');
     if (pick) { compare.duel = Number(pick.dataset.pick); draw(); }
@@ -46,7 +48,7 @@ export function openComparison(root, app) {
     run();
   };
   const ready = run();
-  return { draw: run, ready, stop() {}, keys: {} };
+  return { draw: run, ready, stop: line.stop, keys: {} };
 }
 
 /** The duel to open first: one the newer version turned into a win, with the fewest changes to read; failing that, the biggest swing. */

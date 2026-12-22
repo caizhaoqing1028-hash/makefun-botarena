@@ -1,7 +1,7 @@
 // Holds the open duel, the address bar, the label at the top and the five screens together.
 import { parseSeed, SEED_MAX } from './seeded-orders.js';
 import { exportDuelLogJson, importDuelLogJson } from './duel-log-export-import.js';
-import { runTask } from './bot-sandbox.js';
+import { oneAtATime } from './bot-sandbox.js';
 import { BUILT_IN_BOTS, botById, botLabel } from './built-in-bots.js';
 import { savedBots } from './my-bots.js';
 import { openArena } from './arena-screen.js';
@@ -20,6 +20,7 @@ export function startApp(main, header) {
   let screen = null;
   let name = 'arena';
   let notice = '';
+  const line = oneAtATime();
 
   const app = {
     state: { seed: FIRST_DUEL.seed, bots: FIRST_DUEL.bots, duel: null, step: 0 },
@@ -42,7 +43,7 @@ export function startApp(main, header) {
     },
     async openDuel(seed, bots, where = name, step = 0) {
       try {
-        const duel = await runTask({ kind: 'duel', seed, bots: bots.map(app.botRef) });
+        const duel = await line.run({ kind: 'duel', seed, bots: bots.map(app.botRef) });
         notice = '';
         app.setDuel(duel, bots);
         app.state.step = Math.min(step, duel.log.steps.length - 1);
@@ -77,7 +78,7 @@ export function startApp(main, header) {
         let played = null;
         const playAgain = async (seed, bots) => {
           if (!bots.every(({ id }) => app.botChoices().some((bot) => bot.id === id))) return null;
-          played = await runTask({ kind: 'duel', seed, bots: bots.map(({ id }) => app.botRef(id)) });
+          played = await line.run({ kind: 'duel', seed, bots: bots.map(({ id }) => app.botRef(id)) });
           return played.log;
         };
         const { log, hash, checks } = await importDuelLogJson(text, playAgain);
@@ -90,6 +91,7 @@ export function startApp(main, header) {
       return app.open('replay');
     },
     open(next) {
+      line.stop();
       screen?.stop();
       name = SCREENS[next] ? next : 'arena';
       main.onsubmit = main.oninput = main.onchange = main.onclick = null;
@@ -155,14 +157,15 @@ export function startApp(main, header) {
   header.onclick = (event) => {
     if (event.target.closest('[data-random]')) app.openDuel(Math.floor(Math.random() * (SEED_MAX + 1)), app.state.bots);
   };
-  window.addEventListener('hashchange', readAddress);
+  const follow = () => readAddress().then(() => { document.body.dataset.ready = 'yes'; });
+  window.addEventListener('hashchange', follow);
   window.addEventListener('keydown', (event) => {
     if (event.target.closest?.('input, textarea, select') || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === ' ' && event.target.closest?.('button, a')) return;
     const act = screen?.keys[event.key];
     if (act) { event.preventDefault(); act(); }
   });
-  readAddress().then(() => { document.body.dataset.ready = 'yes'; });
+  follow();
 }
 
 const pairsOf = (count) => (count * (count - 1)) / 2;

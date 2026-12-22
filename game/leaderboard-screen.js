@@ -1,11 +1,12 @@
 // The league table and, beside it, who beats whom.
 import { seedsFrom } from './round-robin-leaderboard.js';
-import { runTask } from './bot-sandbox.js';
+import { oneAtATime } from './bot-sandbox.js';
 import { BUILT_IN_BOTS, botLabel } from './built-in-bots.js';
 import { html, paint, plural } from './page-parts.js';
 
 export function openLeaderboard(root, app) {
   const { league } = app.settings;
+  const line = oneAtATime();
   root.innerHTML = '<section class="league"><div data-part="head"></div><div class="wide" data-part="table"></div><div data-part="foot"></div></section>';
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
 
@@ -13,7 +14,7 @@ export function openLeaderboard(root, app) {
     const seeds = seedsFrom(league.first, league.count);
     let rows;
     try {
-      rows = await runTask({ kind: 'league', bots: app.leagueBots().map((bot) => app.botRef(bot.id)), seeds });
+      rows = await line.run({ kind: 'league', bots: app.leagueBots().map((bot) => app.botRef(bot.id)), seeds });
     } catch (error) {
       paint(part('head'), html`<h1>The league stopped</h1><p class="problem">${error.message}</p>`);
       return;
@@ -41,7 +42,7 @@ export function openLeaderboard(root, app) {
     if (cell) app.openDuel(league.first, cell.dataset.duel.split('|'), 'arena');
   };
   const ready = draw();
-  return { draw, ready, stop() {}, keys: {} };
+  return { draw, ready, stop: line.stop, keys: {} };
 }
 
 /** One square of the table: this row's bot against that column's. */

@@ -1,6 +1,6 @@
 // Write a bot, run it against a house bot, read what went wrong, save it as a version, move logs in and out.
 import { RULES } from './sealed-bid-rules.js';
-import { runTask } from './bot-sandbox.js';
+import { oneAtATime } from './bot-sandbox.js';
 import { STARTER_SOURCE, removeVersion, savedBots, saveVersion } from './my-bots.js';
 import { BUILT_IN_BOTS, botLabel } from './built-in-bots.js';
 import { html, paint, plural } from './page-parts.js';
@@ -14,6 +14,7 @@ const FIELDS = [
 
 export function openDeveloper(root, app) {
   const { draft } = app.settings;
+  const line = oneAtATime();
   draft.source ??= savedBots().at(-1)?.source ?? STARTER_SOURCE;
   root.innerHTML = String(html`<section class="developer"><div class="editor">
       <h1>Write a bot</h1>
@@ -48,7 +49,7 @@ export function openDeveloper(root, app) {
     number();
     const bot = { id: 'draft', name: draft.name, version: 0, source: draft.source };
     try {
-      const duel = await runTask({ kind: 'duel', seed: app.state.seed, bots: [bot, draft.rival] });
+      const duel = await line.run({ kind: 'duel', seed: app.state.seed, bots: [bot, draft.rival] });
       app.setDuel(duel, ['draft', draft.rival]);
       const { log, hash } = duel;
       const mine = log.steps.filter((step) => step.winner === 0).length;
@@ -98,7 +99,7 @@ export function openDeveloper(root, app) {
   editor.onscroll = () => { lines.style.transform = `translateY(${-editor.scrollTop}px)`; };
   number();
   listVersions();
-  return { draw() {}, stop() { root.oninput = null; }, keys: {}, run };
+  return { draw() {}, stop: line.stop, keys: {}, run };
 }
 
 function explainCheck({ checks, size, ceiling, capacityBefore }) {

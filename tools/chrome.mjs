@@ -57,7 +57,7 @@ export async function openChrome(width, height) {
         if (await evaluate(expression)) return;
       } catch { /* the page is still changing */ }
     }
-    throw new Error(`Never true: ${expression}`);
+    throw new Error(`Never true: ${expression}\nThe page said: ${logs.filter((line) => !line.startsWith('request ')).join('\n') || 'nothing'}`);
   }
 
   const find = (selector) => `document.querySelector(${JSON.stringify(selector)})`;

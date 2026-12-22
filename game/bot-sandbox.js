@@ -9,15 +9,32 @@ const TIME_LIMIT_MS = { duel: 3000, compare: 12000, league: 12000 };
  * Do a task from arena-tasks.js. A bot in it is a built-in id, or { id, name, version, source } for typed code.
  * Rejects with an Error whose `line` is the line of the typed code at fault, when that is known.
  */
-export async function runTask(task) {
+export async function runTask(task, signal) {
   const typed = Object.values(task).flat().filter((bot) => typeof bot?.source === 'string');
   if (typed.length === 0) return performTask(task, botById);
   for (const bot of typed) await checkSyntax(bot.source);
-  return askWorker(task);
+  return askWorker(task, signal);
 }
 
-function askWorker(task) {
+/**
+ * A screen's own line to runTask. Asking again, or stop(), throws the work in progress away, worker and all, and its
+ * answer never arrives: a slow bot cannot draw over a newer duel or over the next screen.
+ */
+export function oneAtATime() {
+  let running = null;
+  const stop = () => running?.abort();
+  const run = (task) => new Promise((resolve, reject) => {
+    stop();
+    const { signal } = (running = new AbortController());
+    const unlessDropped = (settle) => (value) => { if (!signal.aborted) settle(value); };
+    runTask(task, signal).then(unlessDropped(resolve), unlessDropped(reject));
+  });
+  return { run, stop };
+}
+
+function askWorker(task, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) { resolve(); return; }
     const worker = new Worker(new URL('./bot-sandbox-worker.js', import.meta.url), { type: 'module' });
     let last = null;
     const limit = TIME_LIMIT_MS[task.kind];
@@ -28,7 +45,11 @@ function askWorker(task) {
       else if (data.failed) finish(() => reject(Object.assign(new Error(data.failed.message), { line: data.failed.line })));
       else finish(() => resolve(data.result));
     };
-    worker.onerror = (event) => finish(() => reject(new Error(`The sandbox did not start: ${event.message || 'this browser blocks module workers here'}.`)));
+    worker.onerror = (event) => {
+      event.preventDefault(); // the screen says it in words
+      finish(() => reject(new Error(`The sandbox did not start: ${event.message || 'this browser blocks module workers here'}.`)));
+    };
+    signal?.addEventListener('abort', () => finish(resolve));
     worker.postMessage(task);
   });
 }

@@ -1,39 +1,11 @@
-// The whole page in a real Chrome: every screen, the sandbox, and a log on its way out and back in.
+// The screens in a real Chrome: every number shown is the engine's, every control does what it says.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { after, before, test } from 'node:test';
-import { openChrome } from '../tools/chrome.mjs';
-import { serveGame } from '../tools/serve.mjs';
+import { after, test } from 'node:test';
 import { botById } from '../game/built-in-bots.js';
 import { runDuel } from '../game/duel-engine.js';
+import { all, close, hash, nothingOdd, open, page, shows, SHOWN, text } from './open-page.mjs';
 
-let server;
-let page;
-const folder = mkdtempSync(join(tmpdir(), 'botarena-files-'));
-const SHOWN = 'seed=943&a=taktik-2&b=marge';
-
-before(async () => {
-  server = await serveGame();
-  page = await openChrome(1280, 800);
-  await page.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
-  await page.send('Page.setInterceptFileChooserDialog', { enabled: true });
-});
-after(async () => {
-  await page?.close();
-  server?.stop();
-  rmSync(folder, { recursive: true, force: true });
-});
-
-const open = async (route) => {
-  await page.goto('about:blank');
-  await page.goto(`${server.url}#/${route}`, 'document.body?.dataset.ready === "yes"');
-};
-const text = (selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText.replace(/\\s+/g, ' ').trim() ?? null`);
-const all = (selector) => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((one) => one.innerText.replace(/\\s+/g, ' ').trim())`);
-const shows = (selector, words) => page.until(`document.querySelector(${JSON.stringify(selector)})?.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(words)})`);
-const hash = () => text('.label p b');
+after(close);
 
 test('the arena steps, plays with sealed bids, and follows the keyboard', async () => {
   await open(`arena?${SHOWN}&step=45`);
@@ -141,79 +113,6 @@ test('the comparison follows the picked duel, and a changed order opens its repl
   await shows('.compare h1', 'Marge');
 });
 
-test('a typed bot runs, and every mistake is named with its line', async () => {
-  await open('developer');
-  const run = async (source, expected) => {
-    await page.fill('[data-part="source"]', source);
-    await page.click('[value="run"]');
-    await shows('[data-part="result"]', expected);
-    return page.evaluate('[...document.querySelectorAll(".code li")].findIndex((line) => line.className === "bad") + 1');
-  };
-  const bot = (...body) => ['export default function bid(view, random) {', ...body, '}'].join('\n');
-  await page.click('[value="run"]');
-  await shows('[data-part="result"]', 'of 60');
-  assert.equal(await run(bot('  return view.size +;'), 'Line 2: SyntaxError'), 2);
-  assert.equal(await run(bot('  const half = 2;', '  return view.price.low;'), 'Line 3: TypeError'), 3);
-  assert.equal(await run(bot('  return "12";'), 'not the text "12"'), 0);
-  assert.equal(await run(bot('  return Math.random() * 20;'), 'Line 2: Error'), 2);
-  assert.equal(await run("import x from './x.js';\nexport default () => 1;", 'Line 1: A bot is one file'), 1);
-  assert.equal(await run('let calls = 0;\nexport default (view) => { calls += 1; return calls; };', 'is not repeatable'), 0);
-  assert.equal(await run('const bid = () => 9;', 'export default function bid'), 0);
-  assert.equal(await run(bot('  return typeof fetch + typeof postMessage;'), 'undefinedundefined'), 0);
-  assert.equal(await run(bot('  return view.ceiling + 1;'), 'over the ceiling of'), 0);
-  assert.equal(await run(bot('  return Math.floor(view.size * 3 + 1 + random() * 3);'), 'of 60'), 0);
-  assert.equal(await run(bot('  while (true) {}'), 'was stopped after 3 seconds. It never answered the order with'), 0);
-  await page.click('[data-action="export"]'); // the page is still alive
-});
-
-test('two saved versions can be compared, and a log of a typed bot comes back whole', async () => {
-  await open('developer');
-  for (const share of ['0.4', '0.6']) {
-    await page.fill('[data-part="source"]', `export default ({ size, ceiling, capacity }) => (size > capacity ? null : Math.round(size * 3 + (ceiling - size * 3) * ${share}));`);
-    await page.click('[value="save"]');
-    await shows('[data-part="result"]', 'Saved My bot');
-  }
-  await page.click('[data-action="compare"]');
-  await shows('.compare h1', 'My bot v2');
-  await page.click('.change');
-  await page.until('location.hash.includes("a=mine") && document.querySelector(".headline") !== null');
-  const own = await hash();
-  await page.click('[data-action="export"]');
-  await page.until('true', 200);
-  const file = await saved(own);
-  await bring(file);
-  await shows('.checks h2', 'This log checks out');
-  assert.equal((await all('.checks .good')).length, 4);
-  assert.equal(await hash(), own);
-  await open('developer');
-  for (let left = 2; left > 0; left -= 1) await page.click('[data-action="remove"]');
-  assert.match(await text('[data-part="versions"]'), /None yet/);
-  await open('replay');
-  await bring(file);
-  await shows('.checks .unknown', 'not in this browser');
-});
-
-test('an exported log opens again with its hash, and an edited one is caught', async () => {
-  await open(`replay?${SHOWN}&step=41`);
-  await page.click('[data-action="export"]');
-  const file = await saved('A22C51FF');
-  await open('replay?seed=5&a=sprint&b=falke');
-  await bring(file);
-  await shows('.checks h2', 'This log checks out');
-  assert.equal(await hash(), 'A22C51FF');
-  assert.deepEqual(await all('.checks b'), ['Hash', 'Rules', 'Orders', 'Replay']);
-  const log = JSON.parse(readFileSync(file, 'utf8'));
-  log.steps[44].bids[0] = 17;
-  const edited = join(folder, 'edited.json');
-  writeFileSync(edited, JSON.stringify(log));
-  await bring(edited);
-  await shows('.checks h2', 'This log does not check out');
-  assert.match(await text('.checks .bad'), /The file says A22C51FF, its content gives [0-9A-F]{8}/);
-  writeFileSync(edited, 'not a log');
-  await bring(edited);
-  await shows('.notice', 'This is not JSON');
-});
-
 test('on a phone nothing sticks out sideways', async () => {
   await page.size(390, 800);
   for (const route of [`arena?${SHOWN}&step=45`, `replay?${SHOWN}&step=41`, 'leaderboard', 'compare', 'developer']) {
@@ -223,25 +122,4 @@ test('on a phone nothing sticks out sideways', async () => {
   await page.size(1280, 800);
 });
 
-test('the page asks nobody else for anything and reports no errors', () => {
-  const odd = page.logs.filter((line) => !line.startsWith(`request ${server.url}`) && !/^request (about|data|blob):/.test(line));
-  assert.deepEqual(odd, []);
-});
-
-/** The exported file, once the browser has finished writing it. */
-async function saved(ownHash) {
-  for (let i = 0; i < 100; i += 1) {
-    const name = readdirSync(folder).find((one) => one.includes(ownHash) && one.endsWith('.json'));
-    if (name) return join(folder, name);
-    await page.pause(30);
-  }
-  throw new Error(`No file for ${ownHash}: ${readdirSync(folder)}`);
-}
-
-/** Press "Import" and hand the file chooser this file. */
-async function bring(file) {
-  const chooser = page.next('Page.fileChooserOpened');
-  await page.click('[data-action="import"]');
-  const { backendNodeId } = await chooser;
-  await page.send('DOM.setFileInputFiles', { files: [file], backendNodeId });
-}
+test('the page asks nobody else for anything and reports no errors', nothingOdd);

@@ -78,13 +78,16 @@ The bars beside the hash are the same eight digits in Code 39, so a scanner read
 ## Tests and screenshots
 
 ```
-node --test tests/rules.test.mjs
-node --test tests/browser.test.mjs
+node --test tests/*.test.mjs
 node tools/take-screenshots.mjs
 ```
 
-The first covers the rules, determinism, logs, replays, the league and the comparison. The second drives the real page in Chrome
-(set `CHROME` if it is not in the usual place). The third takes the pictures in `screenshots/` from the running page.
+`rules.test.mjs` covers the rules, determinism, logs, replays, the league and the comparison. The other two drive the real page in
+Chrome (set `CHROME` if it is not in the usual place): every number and crate on 180 orders is compared with the engine, typed bots
+crash, loop and cheat, logs go out, come back and get tampered with. The second command takes the pictures in `screenshots/` from the
+running page.
+
+The trucks, crates and the rule are our own models: `blender -b -P art/render.py` builds them from code and renders `game/art/`.
 
 `main.ts` copies `game/` and `screenshots/` to the output folder and writes `dossier.json` with make.fun's own library,
 [`vendor/makefun-game.ts`](vendor/makefun-game.ts), which is unchanged. No other library is used.
