@@ -25,12 +25,13 @@ export function openReplay(root, app) {
     const focus = trial?.side ?? (step.winner === null ? 1 - (log.winner ?? 1) : 1 - step.winner);
     const needed = whyOf(duel, at)[focus].needed.bid;
     const ghost = trial ? { ...trial, text: `${trial.bid} instead` } : needed !== undefined && needed !== step.bids[focus] ? { side: focus, bid: needed, text: `${needed} would win` } : null;
+    const change = trial ? tryBid(log, at, trial) : whyOf(duel, at)[focus].instead;
     const headline = whatHappened(log, step);
-    const answer = trial ? tried(duel, at, trial) : wouldHave(duel, at, focus);
+    const answer = trial ? tried(change) : wouldHave(duel, at, focus);
     paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
     paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
     paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side, trial?.side === side ? trial : null)));
-    paint(part('strip'), orderStrip(log, at, log.steps.length, duel.turningPoint ? { [duel.turningPoint.step]: true } : {}));
+    paint(part('strip'), orderStrip(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
     paint(part('import'), duel.checks ? importReport(duel) : null);
   }
@@ -93,12 +94,12 @@ function wouldHave(duel, at, side) {
 
 const verdictOf = (total, side) => (total[side] > total[1 - side] ? 'won' : total[side] === total[1 - side] ? 'drawn' : 'lost');
 
-function tried(duel, at, { side, bid }) {
-  const { log } = duel;
-  const change = playOutChange(log, log.bots.map((bot) => botById(bot.id)), at, side, bid);
-  const result = change.after.steps[at];
+const tryBid = (log, at, { side, bid }) => playOutChange(log, log.bots.map((bot) => botById(bot.id)), at, side, bid);
+
+function tried({ step, side, bid, after }) {
+  const result = after.steps[step];
   const order = result.winner === null ? 'nobody wins it' : result.winner === side ? `it wins ${signed(result.profit)}` : 'it still loses';
-  return `With ${bid} ${order}, and the duel ends ${change.after.total[side]} to ${change.after.total[1 - side]}`;
+  return `With ${bid} ${order}, and the duel ends ${after.total[side]} to ${after.total[1 - side]}`;
 }
 
 /** One side's sums at this order, and the buttons that try another bid. */

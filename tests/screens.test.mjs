@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { botById } from '../game/built-in-bots.js';
 import { runDuel } from '../game/duel-engine.js';
+import { playOutChange } from '../game/why-lost.js';
 import { all, close, hash, nothingOdd, open, page, shows, SHOWN, text } from './open-page.mjs';
 
 after(close);
@@ -85,6 +86,21 @@ test('the replay explains an order, tries other bids, and finds the turning poin
   assert.match(await text('.headline h1'), /^Order 12, playing 2/);
   await page.click('[data-action="arena"]');
   assert.equal(await text('.order-line h1'), 'Playing 2, order 12 of 30');
+});
+
+test('the line over the orders is the lead the engine counted, and the dashed one the duel with the other bid', async () => {
+  const bots = [botById('taktik-2'), botById('marge')];
+  const { log, leads } = { log: runDuel(943, bots), leads: runDuel(943, bots).steps.map((step) => step.totalAfter[0] - step.totalAfter[1]) };
+  const other = playOutChange(log, bots, 40, 0, 18).after.steps.slice(40).map((step) => step.totalAfter[0] - step.totalAfter[1]);
+  const drawn = (kind) => page.evaluate(`[...document.querySelectorAll('.lead .${kind}')].flatMap((path) => path.getAttribute('d').match(/V[\\d.]+/g).map((height) => Number(height.slice(1))))`);
+  const heights = (list, all) => { const [top, bottom] = [Math.max(...all), Math.min(...all)]; return list.map((lead) => Number((((top - lead) / (top - bottom)) * 100).toFixed(2))); };
+  await open(`arena?${SHOWN}&step=45`);
+  assert.deepEqual(await drawn('line'), heights(leads.slice(0, 45), leads));
+  await open(`replay?${SHOWN}&step=41`);
+  assert.deepEqual(await drawn('line'), heights(leads, [...leads, ...other]));
+  assert.deepEqual(await drawn('apart'), heights(other, [...leads, ...other]));
+  assert.equal(await text('.strip-name .a'), 'Dashed: the lead with 18');
+  assert.equal(other.at(-1), 173 - 146);
 });
 
 test('the leaderboard adds up, and a square opens its duel', async () => {

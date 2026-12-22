@@ -33,7 +33,7 @@ export function openArena(root, app) {
     <div data-part="ruler"></div>
     <div class="waybill">
       <div data-part="strip"></div>
-      <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
+      <div class="calls"><div data-part="calls"></div><p class="legend">Line: the lead. Number: units<br>Colour: who won it, grey: nobody</p></div>
       <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     </div>
     <div class="controls" data-part="controls"></div>
@@ -47,7 +47,7 @@ export function openArena(root, app) {
     paint(part('order'), orderLine(log, at, sealed));
     paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
-    paint(part('strip'), orderStrip(log, at, at + (sealed ? 0 : 1)));
+    paint(part('strip'), orderStrip(log, at, { shown: at + (sealed ? 0 : 1) }));
     paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }

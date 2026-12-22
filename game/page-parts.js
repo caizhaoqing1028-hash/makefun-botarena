@@ -1,5 +1,6 @@
 // Small pieces every screen shares: safe HTML templates, the crates in a truck, the order strip, icons.
 import { RULES } from './sealed-bid-rules.js';
+import { leadAfter } from './duel-engine.js';
 import { botLabel } from './built-in-bots.js';
 
 const SAFE = Symbol('markup');
@@ -56,23 +57,49 @@ export function cargo(before, after, cabOnRight) {
   return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${2 * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
 }
 
-/** Both playings as two rows of 30 orders, coloured by winner, with the points each playing gave. Orders past `shown` are blank. */
-export function orderStrip(log, current, shown = log.steps.length, marks = {}) {
-  const rows = [1, 2].map((playing) => {
-    const cells = log.steps.slice((playing - 1) * RULES.orders, playing * RULES.orders).map((step, i) => {
-      const index = (playing - 1) * RULES.orders + i;
+/**
+ * All 60 orders in a row, coloured by winner, under the lead they led to: above the line side A is ahead, below it side B.
+ * Orders from `shown` on are blank. `marked` underlines an order. `other` is what playOutChange found: with one bid
+ * changed the lead leaves the line at `other.step` and runs on dashed.
+ */
+export function orderStrip(log, current, { shown = log.steps.length, marked = null, other = null } = {}) {
+  const leads = [...log.steps.map(leadAfter), ...(other?.leads ?? [])];
+  const scale = { top: Math.max(4, ...leads), bottom: Math.min(-4, ...leads) };
+  const playings = [1, 2].map((playing) => {
+    const first = (playing - 1) * RULES.orders;
+    const steps = log.steps.slice(first, first + RULES.orders);
+    const cells = steps.map((step, i) => {
+      const index = first + i;
       const open = index < shown;
       const who = !open ? 'later' : step.winner === null ? 'nobody' : SIDE[step.winner];
-      const label = `Playing ${playing}, order ${step.order}: ${plural(step.size, 'unit')}, ceiling ${step.ceiling}${open ? `, ${step.winner === null ? 'nobody won it' : `${sideName(log, step.winner)} won it for +${step.profit}`}` : ''}`;
-      return html`<button class="cell ${who}${index === current ? ' now' : ''}${marks[index] ? ' marked' : ''}" data-step="${index}" title="${label}" aria-label="${label}"${index === current ? html` aria-current="step"` : ''}>${step.size}</button>`;
+      const label = `Playing ${playing}, order ${step.order}: ${plural(step.size, 'unit')}, ceiling ${step.ceiling}${open ? `, ${step.winner === null ? 'nobody won it' : `${sideName(log, step.winner)} won it for +${step.profit}`}, total ${step.totalAfter.join(' to ')}` : ''}`;
+      return html`<button class="cell ${who}${index === current ? ' now' : ''}${index === marked ? ' marked' : ''}" data-step="${index}" title="${label}" aria-label="${label}"${index === current ? html` aria-current="step"` : ''}>${step.size}</button>`;
     });
-    const seatOne = sideName(log, playing === 1 ? 0 : 1);
-    const last = log.steps[Math.min(shown, playing * RULES.orders) - 1];
-    const points = last?.playing === playing ? last.scoreAfter : null;
-    return html`<div class="strip-row"><span class="strip-name">Playing ${playing}<small>${seatOne} in seat 1</small></span><div class="cells">${cells}</div>
-      <span class="strip-points">${points && [0, 1].map((side) => html`<b class="${SIDE[side]}" title="Points for ${sideName(log, side)} in playing ${playing}">${points[side]}</b>${side === 0 && ':'}`)}</span></div>`;
+    const points = log.steps[Math.min(shown, first + RULES.orders) - 1];
+    const changed = other?.step >= first && other.step < first + RULES.orders;
+    return html`<div class="strip-playing"><p class="strip-name"><b>Playing ${playing}</b> ${sideName(log, playing === 1 ? 0 : 1)} in seat 1${changed && html`<span class="${SIDE[other.side]}">Dashed: the lead with ${other.bid}</span>`}</p>
+      <p class="strip-points">${points?.playing === playing && [0, 1].map((side) => html`<b class="${SIDE[side]}" title="Points for ${sideName(log, side)} in playing ${playing}">${points.scoreAfter[side]}</b>${side === 0 && ' : '}`)}</p>
+      ${leadLine(log, other, first, shown, scale)}<div class="cells">${cells}</div></div>`;
   });
-  return html`<div class="strip" role="group" aria-label="All 60 orders">${rows}</div>`;
+  return html`<div class="strip" role="group" aria-label="All 60 orders">${playings}</div>`;
+}
+
+/** The lead after each order of one playing, one step wide an order, so it stands over that order's cell. */
+function leadLine(log, other, first, shown, { top, bottom }) {
+  const height = (lead) => (((top - lead) / (top - bottom)) * 100).toFixed(2);
+  const steps = (leads, from, before) => leads.reduce((path, lead, i) => `${path}V${height(lead)}H${from + i + 1}`, `M${from} ${height(before)}`);
+  const before = (index) => (index === 0 ? 0 : leadAfter(log.steps[index - 1]));
+  const end = first + RULES.orders;
+  const leads = log.steps.slice(first, Math.min(shown, end)).map(leadAfter);
+  const from = other ? Math.max(first, other.step) : end;
+  const apart = other?.leads.slice(from - other.step, Math.max(0, end - other.step)) ?? [];
+  const start = from === other?.step ? before(from) : other?.leads[from - other.step - 1];
+  return html`<svg class="lead" viewBox="0 0 ${RULES.orders} 100" preserveAspectRatio="none" aria-hidden="true">
+    ${leads.map((lead, i) => html`<rect class="${lead > 0 ? 'a' : 'b'}" x="${i}" y="${height(Math.max(lead, 0))}" width="1.02" height="${(Math.abs(lead) / (top - bottom)) * 100}"/>`)}
+    <path class="level" d="M0 ${height(0)}H${RULES.orders}"/>
+    ${apart.length > 0 && html`<path class="apart ${SIDE[other.side]}" d="${steps(apart, from - first, start)}"/>`}
+    ${leads.length > 0 && html`<path class="line" d="${steps(leads, 0, before(first))}"/>`}
+  </svg>`;
 }
 
 const ICONS = {

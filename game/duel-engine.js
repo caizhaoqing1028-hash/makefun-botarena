@@ -51,3 +51,6 @@ export function settleDuel(playings, answer) {
   });
   return { steps, total, winner: total[0] === total[1] ? null : total[0] > total[1] ? 0 : 1 };
 }
+
+/** How many points side A is ahead after an order; below zero side B is. */
+export const leadAfter = (step) => step.totalAfter[0] - step.totalAfter[1];

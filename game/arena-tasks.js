@@ -25,7 +25,7 @@ function playDuel(seed, bots) {
   }
   const why = log.steps.map((_, index) => [0, 1].map((side) => {
     const { won, cost, needed, instead } = explainOrder(log, bots, index, side);
-    return { won, cost, needed, instead: instead && { bid: instead.bid, profit: instead.profit, gain: instead.gain, total: instead.after.total, capacityAfter: instead.after.steps[index].capacityAfter[side] } };
+    return { won, cost, needed, instead: instead && { step: index, side, leads: instead.leads, bid: instead.bid, profit: instead.profit, gain: instead.gain, total: instead.after.total, capacityAfter: instead.after.steps[index].capacityAfter[side] } };
   }));
   const turn = findTurningPoint(log, bots);
   const turningPoint = turn && { step: turn.step, side: turn.side, bid: turn.bid, gain: turn.gain, margin: turn.margin, total: turn.after.total };

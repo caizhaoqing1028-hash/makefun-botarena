@@ -1,6 +1,6 @@
 // Why an order went the way it did, and what another bid would have done. Every "would have" is played out by the engine.
 import { RULES, costOf, validRange } from './sealed-bid-rules.js';
-import { runDuel } from './duel-engine.js';
+import { leadAfter, runDuel } from './duel-engine.js';
 
 /**
  * The highest bid that would have won this order for `side`, or the reason there was none:
@@ -16,11 +16,11 @@ export function winningBid(step, side) {
   return toBeat < range.lowest ? { blocked: 'too-low' } : { bid: toBeat };
 }
 
-/** Play the duel again with one bid changed. `gain` is how much the final margin moves for `side`. */
+/** Play the duel again with one bid changed. `gain` is how much the final margin moves for `side`, `leads` who is ahead from there on. */
 export function playOutChange(log, bots, step, side, bid) {
   const after = runDuel(log.seed, bots, { step, side, bid });
   const margin = (duel) => duel.total[side] - duel.total[1 - side];
-  return { step, side, bid, after, gain: margin(after) - margin(log), margin: margin(after), profit: after.steps[step].winner === side ? after.steps[step].profit : 0 };
+  return { step, side, bid, after, leads: after.steps.slice(step).map(leadAfter), gain: margin(after) - margin(log), margin: margin(after), profit: after.steps[step].winner === side ? after.steps[step].profit : 0 };
 }
 
 /** Everything the replay says about one side at one order. */
