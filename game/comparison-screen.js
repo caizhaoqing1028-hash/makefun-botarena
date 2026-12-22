@@ -60,10 +60,10 @@ function clearest(duels) {
 
 const shortName = (bot, other) => (bot.name === other.name ? `v${bot.version}` : botLabel(bot));
 
-function verdict({ versions: [older, newer], duels, x, y }) {
-  const same = `Same ${plural(duels.length, 'duel')}:`;
-  if (x.points === y.points) return `${same} ${botLabel(older)} and ${shortName(newer, older)} take ${x.points} points each`;
-  return `${same} ${botLabel(older)} wins ${x.wins}, ${shortName(newer, older)} wins ${y.points > x.points ? '' : 'only '}${y.wins}`;
+function verdict({ versions: [older, newer], x, y }) {
+  const [before, after] = [shortName(older, newer), shortName(newer, older)];
+  if (x.points === y.points) return `Same opponents and seeds: ${before} and ${after} take ${x.points} points each`;
+  return `Same opponents and seeds: ${before} wins ${x.wins}, ${after} wins ${y.points > x.points ? '' : 'only '}${y.wins}`;
 }
 
 function noteFor({ versions: [older, newer], changed }) {

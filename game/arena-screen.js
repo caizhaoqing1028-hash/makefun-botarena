@@ -32,8 +32,8 @@ export function openArena(root, app) {
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
     <div data-part="strip"></div>
-    <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
+    <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     <div class="controls" data-part="controls"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);

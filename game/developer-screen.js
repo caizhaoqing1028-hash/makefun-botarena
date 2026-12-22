@@ -25,8 +25,8 @@ export function openDeveloper(root, app) {
     </div><div class="manual">
       <h2>What bid(view, random) gets</h2><dl>${FIELDS.map(([name, meaning]) => html`<dt>${name}</dt><dd>${meaning}</dd>`)}</dl>
       <p>Return a whole number above size × ${RULES.costPerUnit} and up to the ceiling, or null to pass. The same view must always give the same answer, so for luck call random(): it repeats with the seed.</p>
-      <h2>Your versions</h2><div data-part="versions"></div>
-      <h2>Duel logs</h2><p>A log holds the seed, both bots, all 60 orders and its hash. Importing checks the hash, the rules, the orders and the bids.</p>
+      <div data-part="versions"></div>
+      <h2>Duel logs</h2><p>The seed, both bots, all 60 orders and their hash. An import is checked against the rules.</p>
       <p class="transport"><button data-action="export">Export this duel as JSON</button><button data-action="import">Import a JSON log</button></p>
     </div>
     <div class="result" aria-live="polite" data-part="result"><p>Run a duel, and its 60 orders appear here. Each one opens in the replay.</p></div></section>`);
@@ -40,8 +40,9 @@ export function openDeveloper(root, app) {
 
   function listVersions() {
     const mine = savedBots();
-    paint(part('versions'), mine.length === 0 ? html`<p>None yet. Save two versions and compare them on the same orders.</p>` : html`<ul class="versions">${mine.map((bot) => html`<li><b>${bot.name} v${bot.version}</b><button data-action="load" data-id="${bot.id}">Edit</button><button data-action="remove" data-id="${bot.id}">Delete</button></li>`)}</ul>
-      ${mine.length > 1 && html`<p><button data-action="compare">Compare v${mine.at(-2).version} with v${mine.at(-1).version}</button></p>`}`);
+    const [older, newer] = lastTwoVersions(mine);
+    paint(part('versions'), html`<div class="with-button"><h2>Your versions</h2>${newer && html`<button data-action="compare">Compare v${older.version} with v${newer.version}</button>`}</div>
+      ${mine.length === 0 ? html`<p>None yet. Save two versions and compare them on the same orders.</p>` : html`<ul class="versions">${mine.map((bot) => html`<li><b>${bot.name} v${bot.version}</b><button data-action="load" data-id="${bot.id}">Edit</button><button data-action="remove" data-id="${bot.id}">Delete</button></li>`)}</ul>`}`);
   }
 
   async function run() {
@@ -69,7 +70,7 @@ export function openDeveloper(root, app) {
     watch: () => app.open('replay'),
     load: ({ dataset }) => { const bot = savedBots().find((saved) => saved.id === dataset.id); draft.source = bot.source; draft.name = bot.name; editor.value = bot.source; root.querySelector('[name="name"]').value = bot.name; number(); },
     remove: ({ dataset }) => { removeVersion(dataset.id); app.forgetBot(dataset.id); listVersions(); },
-    compare: () => { app.settings.compare.versions = savedBots().slice(-2).map((bot) => bot.id); app.settings.compare.duel = null; app.open('compare'); },
+    compare: () => { app.settings.compare.versions = lastTwoVersions(savedBots()).map((bot) => bot.id); app.settings.compare.duel = null; app.open('compare'); },
   };
   root.onclick = (event) => {
     const target = event.target.closest('[data-action], [data-step]');
@@ -105,6 +106,9 @@ export function openDeveloper(root, app) {
   listVersions();
   return { draw() {}, stop: line.stop, keys: {}, run };
 }
+
+/** The two newest versions of the bot saved last. */
+const lastTwoVersions = (saved) => saved.filter((bot) => bot.name === saved.at(-1).name).slice(-2);
 
 function explainCheck({ checks, size, ceiling, capacityBefore }) {
   return { 'not-whole': 'not a whole number', 'not-above-cost': `not above the cost of ${size * RULES.costPerUnit}`, 'over-ceiling': `over the ceiling of ${ceiling}`, 'no-capacity': `the order needs ${size} units and ${capacityBefore[0]} were left` }[checks[0]];
