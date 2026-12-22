@@ -202,6 +202,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 
 .league h2 { margin: 1.4rem 0 0.4rem; font-size: 2rem; }
 .bots { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1.4rem; }
+.bots dd { align-self: center; }
 .bots dt { font-weight: 700; }
 
 /* Comparison */

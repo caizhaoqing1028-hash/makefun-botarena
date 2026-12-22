@@ -6,21 +6,21 @@ export const BUILT_IN_BOTS = [
     id: 'sprint',
     name: 'Sprint',
     version: 1,
-    about: 'Bids low to win volume: a third of the way from cost to ceiling, whenever there are 7 points between them.',
+    about: 'Bids low to win volume: 35% of the way from cost to ceiling, whenever at least 7 points lie between them.',
     bid: (view) => (roomIn(view) >= 7 ? offer(view, 0.35) : null),
   },
   {
     id: 'marge',
     name: 'Marge',
     version: 1,
-    about: 'Bids for margin: 70% of the way to the ceiling at first, down to 45% as the orders run out.',
+    about: 'Bids for margin where at least 8 points lie between cost and ceiling: 70% of the way up at first, 45% by the last order.',
     bid: (view) => (roomIn(view) >= 8 ? offer(view, 0.45 + 0.25 * (view.ordersLeft / 29)) : null),
   },
   {
     id: 'falke',
     name: 'Falke',
     version: 1,
-    about: 'Waits for small, rich orders with 6.5 points of room per unit, then bids just over half way.',
+    about: 'Waits for orders with at least 6.5 points of room per unit, then bids 55% of the way up.',
     bid: (view) => (roomIn(view) / view.size >= 6.5 ? offer(view, 0.55) : null),
   },
   {
@@ -45,7 +45,7 @@ export const BUILT_IN_BOTS = [
     id: 'zufall',
     name: 'Zufall-fix',
     version: 1,
-    about: 'Bids at random between cost and ceiling. The luck comes from the seed, so it repeats exactly.',
+    about: 'Passes on 15% of orders and bids at random on the rest. The luck comes from the seed, so it repeats exactly.',
     bid: (view, random) => (random() < 0.15 ? null : offer(view, random())),
   },
 ];
