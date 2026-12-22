@@ -278,7 +278,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .outcome b { font-size: 2rem; line-height: 1.2; }
 .outcome button { margin-left: auto; }
 
-@media (max-width: 760px) {
+@media (max-width: 880px) { /* below this the 75rem of a row no longer fit */
   :root { font-size: 13px; }
   :root { --side-room: 1rem; }
   nav { flex-wrap: wrap; gap: 0.1rem 0.9rem; }
