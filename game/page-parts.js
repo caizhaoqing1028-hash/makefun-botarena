@@ -1,6 +1,6 @@
 // Small pieces every screen shares: safe HTML templates, the crates in a truck, the order strip, icons.
 import { RULES } from './sealed-bid-rules.js';
-import { botLabel } from './built-in-bots.js';
+import { botById, botLabel } from './built-in-bots.js';
 
 const SAFE = Symbol('markup');
 const escapeText = (text) => String(text).replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
@@ -24,6 +24,9 @@ export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 
 export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 export const sideName = (log, side) => botLabel(log.bots[side]);
 export const SIDE = ['a', 'b'];
+
+/** A bot's face. Every bot somebody typed in shares one: a carton with a face drawn on it. */
+export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${botById(id) ? id : 'mine'}.webp" alt="">`;
 
 const COLUMNS = RULES.capacity / 2;
 const CARTON = 24;

@@ -5,7 +5,7 @@ export const STARTER_SOURCE = `// Asked once per order. Return a bid, or null to
 export default function bid(view) {
   const { size, ceiling, capacity } = view;
   if (size > capacity) return null;  // cannot carry it
-  const cost = size * 3;             // a bid must be above this
+  const cost = size * 3;             // a bid must be above
   const room = ceiling - cost;       // the most it can earn
   if (room / size < 5) return null;  // pays too little
   return Math.round(cost + room * 0.6);

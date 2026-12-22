@@ -1,4 +1,5 @@
-"""Models and renders the pictures in game/art: the two bots' trucks, and the crates, blocks, rule and post of the ruler.
+"""Models and renders the pictures in game/art: the two trucks, the bots who drive them, and the crates, blocks, rule and
+post of the ruler.
 
     blender -b -P art/render.py -- [names to render, default all]
 
@@ -139,19 +140,174 @@ def wheel(model, x, front=-0.02):
         model.disc(x + 0.1 * math.cos(turn), 0.2 + 0.1 * math.sin(turn), 0.009, dark, front - 0.018, front, sides=12)
 
 
-def driver(model):
-    """The bot at the wheel."""
-    shell = material('shell', '#f2f5f4', rough=0.35, coat=0.4)
-    face = material('visor', '#16211e', rough=0.25, coat=0.6)
-    eye = material('eye', '#ffc400', rough=0.4, glow=1.6)
-    model.box(0.52, 0.88, 0.86, 1.03, shell, 0.18, 0.5, bevel=0.06)
-    model.box(0.47, 0.87, 1.05, 1.36, shell, 0.12, 0.46, bevel=0.085)
-    model.box(0.495, 0.80, 1.10, 1.29, face, 0.1, 0.2, bevel=0.05)
-    for x in (0.575, 0.705):
-        model.disc(x, 1.2, 0.036, eye, 0.085, 0.12, bevel=0.01)
-    model.disc(0.67, 1.42, 0.012, face, 0.26, 0.29)
-    model.box(0.66, 0.68, 1.34, 1.44, face, 0.27, 0.29, bevel=0)
-    model.ball(0.67, 0.28, 1.455, 0.032, eye)
+def ring(model, x, z, radius, thick, look, y=0.0):
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=thick, major_segments=64, minor_segments=20, location=(model.x(x), y, z), rotation=(math.pi / 2, 0, 0))
+    for face in bpy.context.object.data.polygons:
+        face.use_smooth = True
+    return finish(bpy.context.object, look)
+
+
+def lean(thing, degrees):
+    """Tip a thing sideways, as seen from the front, about its own middle."""
+    thing.rotation_euler = (thing.rotation_euler[0], math.radians(degrees), thing.rotation_euler[2])
+    return thing
+
+
+# The bots. Each is seen from the front in a picture 1 wide and 0.95 high: shoulders at the bottom edge, head in the middle.
+FACE = (0.0, 1.0, 0.0, 0.95)
+
+
+def shoulders(model, coat, neck='#33433e'):
+    model.box(0.17, 0.83, -0.2, 0.17, material(f'coat {coat}', coat, rough=0.6), 0.12, 0.56, bevel=0.1)
+    model.box(0.4, 0.6, 0.1, 0.28, material(f'neck {neck}', neck, rough=0.6), 0.2, 0.44, bevel=0.03)
+
+
+def robot_head(model, shell):
+    look = material(f'shell {shell}', shell, rough=0.35, coat=0.4)
+    dark = material('visor', '#16211e', rough=0.25, coat=0.6)
+    thing = model.box(0.19, 0.81, 0.21, 0.72, look, 0.0, 0.5, bevel=0.15)
+    thing.modifiers['edge'].segments = 8
+    glass = model.box(0.25, 0.75, 0.30, 0.61, dark, -0.03, 0.2, bevel=0.1)
+    glass.modifiers['edge'].segments = 8
+    return look, dark
+
+
+def taktik_1(_colour=None, _mirror=False):
+    """The first model: grey steel, small pale eyes, one bent aerial."""
+    model = Model(1.0, False)
+    look, dark = robot_head(model, '#94a59f')
+    shoulders(model, '#5d6d67')
+    eye = material('pale eye', '#e8efec', rough=0.4, glow=0.7)
+    for x in (0.39, 0.61):
+        model.box(x - 0.055, x + 0.055, 0.425, 0.485, eye, -0.05, 0.0, bevel=0.012)
+    for x0, x1 in ((0.145, 0.2), (0.8, 0.855)):
+        model.box(x0, x1, 0.37, 0.55, dark, 0.15, 0.35, bevel=0.02)
+    lean(model.box(0.49, 0.51, 0.70, 0.84, dark, 0.24, 0.26, bevel=0), 14)
+    model.ball(0.52, 0.25, 0.845, 0.032, dark)
+    return FACE
+
+
+def taktik_2(_colour=None, _mirror=False):
+    """The same bot improved: white shell, bright eyes, a yellow headset."""
+    model = Model(1.0, False)
+    look, dark = robot_head(model, '#f4f7f6')
+    shoulders(model, '#16211e', '#ffc400')
+    eye = material('eye', '#ffc400', rough=0.4, glow=1.5)
+    yellow = material('headset', '#ffc400', rough=0.4, coat=0.3)
+    for x in (0.39, 0.61):
+        model.disc(x, 0.455, 0.072, eye, -0.05, 0.0, bevel=0.015)
+    ring(model, 0.5, 0.45, 0.345, 0.028, yellow, 0.24)
+    for x0, x1 in ((0.1, 0.21), (0.79, 0.9)):
+        model.box(x0, x1, 0.33, 0.58, yellow, 0.1, 0.38, bevel=0.045)
+    lean(model.box(0.70, 0.86, 0.262, 0.288, dark, -0.1, -0.075, bevel=0.01), -24)
+    model.ball(0.70, -0.09, 0.24, 0.035, dark)
+    return FACE
+
+
+def sprint(_colour=None, _mirror=False):
+    """Fast: a teal racing helmet with wings, and narrow eyes."""
+    model = Model(1.0, False)
+    look, dark = robot_head(model, '#08a08f')
+    shoulders(model, '#0b6f66')
+    white = material('white', '#ffffff', rough=0.4)
+    eye = material('eye', '#ffc400', rough=0.4, glow=1.5)
+    stripe = model.box(0.445, 0.555, 0.56, 0.73, white, -0.006, 0.505, bevel=0.03)
+    stripe.scale = (1, 1, 1)
+    for x, turn in ((0.38, 16), (0.62, -16)):
+        lean(model.box(x - 0.075, x + 0.075, 0.425, 0.49, eye, -0.05, 0.0, bevel=0.015), turn)
+    for side in (1, -1):
+        for up, long in ((0.0, 0.15), (0.085, 0.19), (0.17, 0.23)):
+            inner = 0.5 + side * 0.285
+            model.sheet([(inner, 0.40 + up), (inner + side * long, 0.505 + up * 1.25), (inner + side * long * 0.9, 0.555 + up * 1.25), (inner, 0.485 + up)], white, 0.12, 0.17, bevel=0.012)
+    return FACE
+
+
+def marge(_colour=None, _mirror=False):
+    """Keeps an eye on the margin: round glasses, a bun and a gold brooch."""
+    model = Model(1.0, False)
+    skin = material('lilac', '#eadff2', rough=0.4, coat=0.3)
+    hair = material('hair', '#7a2f8f', rough=0.5, coat=0.2)
+    dark = material('visor', '#16211e', rough=0.25, coat=0.6)
+    white = material('white', '#ffffff', rough=0.3)
+    shoulders(model, '#5b2370', '#eadff2')
+    head = model.box(0.23, 0.77, 0.21, 0.66, skin, 0.0, 0.46, bevel=0.17)
+    head.modifiers['edge'].segments = 8
+    model.ball(0.5, 0.27, 0.53, 0.33, hair, (1.0, 0.82, 0.78))
+    model.ball(0.5, 0.25, 0.80, 0.115, hair)
+    model.ball(0.36, 0.02, 0.655, 0.12, hair, (1.35, 0.7, 0.5))
+    model.ball(0.64, 0.02, 0.655, 0.12, hair, (1.35, 0.7, 0.5))
+    for x in (0.375, 0.625):
+        model.disc(x, 0.44, 0.115, white, -0.06, -0.02, bevel=0.01)
+        ring(model, x, 0.44, 0.115, 0.022, dark, -0.06)
+        model.disc(x, 0.43, 0.045, dark, -0.08, -0.05, bevel=0.01)
+    model.box(0.47, 0.53, 0.445, 0.47, dark, -0.075, -0.05, bevel=0.005)
+    model.ball(0.5, -0.0, 0.283, 0.05, material('lips', '#c2185b', rough=0.4), (1.25, 0.7, 0.42))
+    model.ball(0.5, 0.1, 0.085, 0.055, material('gold', '#ffc400', rough=0.35, coat=0.4))
+    return FACE
+
+
+def falke(_colour=None, _mirror=False):
+    """Waits and watches: a hawk with a hooked beak and a hard stare."""
+    model = Model(1.0, False)
+    brown = material('feather', '#7b4a20', rough=0.7)
+    night = material('dark feather', '#46280f', rough=0.7)
+    cream = material('cream', '#f4e4c4', rough=0.6)
+    dark = material('visor', '#16211e', rough=0.25, coat=0.6)
+    eye = material('eye', '#ffc400', rough=0.4, glow=1.2)
+    beak = material('beak', '#f09a00', rough=0.35, coat=0.4)
+    shoulders(model, '#5c3413', '#f4e4c4')
+    head = model.box(0.2, 0.8, 0.2, 0.72, brown, 0.0, 0.48, bevel=0.2)
+    head.modifiers['edge'].segments = 8
+    model.ball(0.5, 0.08, 0.35, 0.21, cream, (1.15, 0.7, 0.8))
+    for x, turn in ((0.355, 20), (0.645, -20)):
+        model.disc(x, 0.475, 0.125, cream, -0.05, 0.1, bevel=0.03)
+        model.disc(x, 0.47, 0.088, eye, -0.075, 0.0, bevel=0.012)
+        model.disc(x + (0.012 if x < 0.5 else -0.012), 0.465, 0.045, dark, -0.095, 0.0, bevel=0.01)
+        lean(model.box(x - 0.15, x + 0.15, 0.545, 0.605, night, -0.13, 0.05, bevel=0.02), turn)
+    bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=0.095, radius2=0.012, depth=0.25, location=(0.5, -0.1, 0.33), rotation=(math.radians(168), 0, 0))
+    for side in bpy.context.object.data.polygons:
+        side.use_smooth = len(side.vertices) == 4
+    finish(bpy.context.object, beak)
+    for x, turn, long in ((0.40, -24, 0.13), (0.5, 0, 0.17), (0.60, 24, 0.13)):
+        lean(model.box(x - 0.035, x + 0.035, 0.68, 0.70 + long, night, 0.18, 0.26, bevel=0.03), turn)
+    return FACE
+
+
+def zufall(_colour=None, _mirror=False):
+    """Luck with a memory: a die for a head."""
+    model = Model(1.0, False)
+    dark = material('pip', '#16211e', rough=0.3, coat=0.5)
+    shoulders(model, '#33433e', '#16211e')
+    cube = model.box(0.215, 0.785, 0.2, 0.77, material('die', '#fbfcfc', rough=0.3, coat=0.5), 0.0, 0.5, bevel=0.075)
+    cube.modifiers['edge'].segments = 6
+    for x in (0.355, 0.645):
+        for z in (0.34, 0.63):
+            model.disc(x, z, 0.062, dark, -0.004, 0.05)
+    model.disc(0.5, 0.485, 0.062, dark, -0.004, 0.05)
+    bow = material('bow', '#ffc400', rough=0.5)
+    model.sheet([(0.5, 0.13), (0.36, 0.2), (0.36, 0.05)], bow, 0.02, 0.1, bevel=0.012)
+    model.sheet([(0.5, 0.13), (0.64, 0.2), (0.64, 0.05)], bow, 0.02, 0.1, bevel=0.012)
+    model.ball(0.5, 0.05, 0.127, 0.038, bow)
+    return FACE
+
+
+def mine(_colour=None, _mirror=False):
+    """A bot somebody typed in: a carton with a face drawn on, and the pencil that did it."""
+    model = Model(1.0, False)
+    card = material('card', '#dca052', rough=0.85)
+    flap = material('flap', '#c98a3e', rough=0.85)
+    dark = material('visor', '#16211e', rough=0.6)
+    shoulders(model, '#1b2623', '#8a5a1e')
+    model.box(0.2, 0.8, 0.2, 0.7, card, 0.0, 0.5, bevel=0.012)
+    model.sheet([(0.2, 0.69), (0.08, 0.80), (0.095, 0.815), (0.22, 0.70)], flap, 0.0, 0.5, bevel=0.004)
+    model.sheet([(0.8, 0.69), (0.92, 0.80), (0.905, 0.815), (0.78, 0.70)], flap, 0.0, 0.5, bevel=0.004)
+    for x in (0.37, 0.63):
+        model.disc(x, 0.52, 0.052, dark, -0.006, 0.02)
+    for i in range(80):
+        turn = math.radians(205 + 130 * i / 79)
+        model.disc(0.5 + 0.17 * math.cos(turn), 0.455 + 0.14 * math.sin(turn), 0.02, dark, -0.006, 0.02, sides=24)
+    lean(model.box(0.6, 0.645, 0.60, 0.86, material('pencil', '#ffc400', rough=0.5), 0.2, 0.245, bevel=0.004), 12)
+    return FACE
 
 
 def truck(colour, mirror):
@@ -166,20 +322,19 @@ def truck(colour, mirror):
     cabin = material('cabin', '#8fb2bd', rough=0.7)
 
     # The cab: a side view with a sloped screen, its window and its wheel arch cut out.
-    body = model.sheet([(0.05, 0.27), (0.03, 0.44), (0.05, 0.80), (0.12, 0.90), (0.31, 1.53), (0.44, 1.66), (1.16, 1.66), (1.16, 0.27)], paint, 0.0, DEEP, bevel=0.05)
-    window = model.sheet([(0.33, 0.96), (0.485, 1.50), (0.98, 1.50), (0.98, 0.96)], dark, -0.1, 0.62, bevel=0.03)
+    body = model.sheet([(0.05, 0.27), (0.03, 0.44), (0.05, 0.70), (0.11, 0.79), (0.30, 1.70), (0.43, 1.83), (1.16, 1.83), (1.16, 0.27)], paint, 0.0, DEEP, bevel=0.05)
+    window = model.sheet([(0.265, 0.79), (0.455, 1.68), (1.03, 1.68), (1.03, 0.79)], dark, -0.1, 0.62, bevel=0.03)
     arch = model.disc(0.64, 0.2, 0.275, dark, -0.1, 0.5)
     cut(body, window, arch)
-    model.sheet([(0.29, 0.92), (0.46, 1.54), (1.02, 1.54), (1.02, 0.92)], cabin, 0.6, 0.64, bevel=0)
-    frame = model.sheet([(0.30, 0.925), (0.462, 1.53), (1.015, 1.53), (1.015, 0.925)], dark, -0.012, 0.03, bevel=0.01)
-    pane = model.sheet([(0.345, 0.965), (0.49, 1.49), (0.975, 1.49), (0.975, 0.965)], dark, -0.1, 0.1, bevel=0.02)
+    model.sheet([(0.22, 0.74), (0.43, 1.73), (1.07, 1.73), (1.07, 0.74)], cabin, 0.6, 0.64, bevel=0)
+    frame = model.sheet([(0.232, 0.755), (0.43, 1.71), (1.065, 1.71), (1.065, 0.755)], dark, -0.012, 0.03, bevel=0.01)
+    pane = model.sheet([(0.28, 0.795), (0.462, 1.67), (1.025, 1.67), (1.025, 0.795)], dark, -0.1, 0.1, bevel=0.02)
     cut(frame, pane)
-    driver(model)
-    model.box(0.44, 1.16, 1.655, 1.80, paint, 0.1, DEEP - 0.1, bevel=0.06)                         # wind deflector
-    for x0, x1, z0, z1 in ((1.035, 1.045, 0.46, 1.56), (0.93, 1.03, 0.80, 0.825)):
-        model.box(x0, x1, z0, z1, dark if x1 - x0 < 0.02 else pale, -0.012, 0.02, bevel=0.004)  # door edge, handle
-    model.box(0.235, 0.285, 1.0, 1.36, dark, -0.16, -0.09, bevel=0.02)                          # mirror
-    model.box(0.25, 0.34, 1.28, 1.3, dark, -0.13, 0.03, bevel=0.005)
+    model.box(0.45, 1.16, 1.825, 1.96, paint, 0.1, DEEP - 0.1, bevel=0.06)                         # wind deflector
+    for x0, x1, z0, z1 in ((1.095, 1.105, 0.46, 1.70),):
+        model.box(x0, x1, z0, z1, dark, -0.012, 0.02, bevel=0.004)  # door edge
+    model.box(0.15, 0.205, 1.02, 1.42, dark, -0.16, -0.09, bevel=0.02)                          # mirror
+    model.box(0.17, 0.30, 1.33, 1.35, dark, -0.13, 0.03, bevel=0.005)
     model.box(-0.02, 0.36, 0.2, 0.34, dark, -0.03, DEEP + 0.03, bevel=0.035)                           # bumper
     model.box(0.02, 0.12, 0.5, 0.63, lamp, -0.02, 0.16, bevel=0.025)
     model.box(0.94, 1.18, 0.2, 0.32, pale, -0.02, 0.3, bevel=0.02)                              # step
@@ -351,7 +506,7 @@ def render(name, build, colour, mirror, shadow=True, bright=0.88):
         pass
     scene.view_settings.view_transform = 'Standard'
     scene.render.film_transparent = True
-    scale = SCALE * (2 if name == 'carton' else 1)
+    scale = SCALE * (2 if name == 'carton' else 1.5 if name.startswith('bot-') else 1)
     scene.render.resolution_x = round((x1 - x0) * UNIT * scale)
     scene.render.resolution_y = round((high - low) * UNIT * scale)
     scene.render.image_settings.file_format = 'WEBP'
@@ -371,10 +526,17 @@ PICTURES = {
     'block': (block, None, False),
     'rule': (rule, None, False),
     'post': (post, None, False),
+    'bot-taktik-1': (taktik_1, None, False),
+    'bot-taktik-2': (taktik_2, None, False),
+    'bot-sprint': (sprint, None, False),
+    'bot-marge': (marge, None, False),
+    'bot-falke': (falke, None, False),
+    'bot-zufall': (zufall, None, False),
+    'bot-mine': (mine, None, False),
 }
 
 wanted = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 os.makedirs(OUT, exist_ok=True)
 for title, (make, tint, turned) in PICTURES.items():
     if not wanted or title in wanted:
-        render(title, make, tint, turned)
+        render(title, make, tint, turned, shadow=not title.startswith('bot-'))

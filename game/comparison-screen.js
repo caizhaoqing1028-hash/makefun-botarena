@@ -2,7 +2,7 @@
 import { seedsFrom } from './round-robin-leaderboard.js';
 import { oneAtATime } from './bot-sandbox.js';
 import { VERSION_NOTES, botLabel } from './built-in-bots.js';
-import { html, icon, paint, plural, signed } from './page-parts.js';
+import { html, icon, paint, plural, portrait, signed } from './page-parts.js';
 
 export function openComparison(root, app) {
   const { compare } = app.settings;
@@ -80,7 +80,7 @@ function rivalCard(app, { duels }, slot, chosen) {
   const won = (version) => own.filter((duel) => duel[version].winner === 0).length;
   const average = (version) => (own.reduce((sum, duel) => sum + duel[version].total[0], 0) / each).toFixed(0);
   return html`<section class="rival">
-    ${botMenu(app, `rival-${slot}`, `Rival ${slot + 1}`, own[0].rival.id)}<p class="wins">${won('x')} ${icon('to')} ${won('y')}</p>
+    <div class="who">${portrait(own[0].rival)}${botMenu(app, `rival-${slot}`, `Rival ${slot + 1}`, own[0].rival.id)}</div><p class="wins">${won('x')} ${icon('to')} ${won('y')}</p>
     <p>Average score ${average('x')} ${icon('to')} ${average('y')}</p><p>of ${plural(each, 'duel')} won</p>
     <div class="seeds">${own.map((duel) => html`<button data-pick="${duel.index}" aria-pressed="${duel.index === chosen}" title="Seed ${duel.seed}: ${duel.x.total.join(' to ')} became ${duel.y.total.join(' to ')}"><small>Seed ${duel.seed}</small><b class="${tone(duel.difference)}">${signed(duel.difference)}</b></button>`)}</div>
   </section>`;
@@ -115,7 +115,7 @@ function changeChart(app, { x, y, changes }, [older, newer]) {
   };
   const groups = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
   return html`<div class="chart${changes.length > 24 ? ' dense' : ''}" style="--n:${Math.max(changes.length, 12)}">
-    <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${x.total[0]}</b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${y.total[0]}</b></p></div>
+    <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${portrait(older)}${x.total[0]}</b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${portrait(newer)}${y.total[0]}</b></p></div>
     ${groups.map((group, i) => group.length > 0 && html`<div class="playing" style="flex-grow:${group.length}" role="group" aria-label="Playing ${i + 1}"><h3>Playing ${i + 1}</h3>${group.map(column)}</div>`)}
   </div>`;
 }

@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { playOutChange, winningBid } from './why-lost.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
 import { botById } from './built-in-bots.js';
-import { html, icon, orderStrip, paint, plural, SIDE, sideName, signed } from './page-parts.js';
+import { html, icon, orderStrip, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
@@ -112,7 +112,7 @@ function reason(duel, at, side, trial) {
   const now = trial?.bid ?? bid ?? needed.bid ?? range?.lowest;
   const canTry = live && range !== null && step.size <= step.capacityBefore[side];
   return html`<article class="reason ${SIDE[side]}${won ? ' won' : ''}">
-    <p class="seat">${bid === null ? 'Passed' : html`Bid<b>${bid}</b>`}</p><h2>${sideName(log, side)}${won ? ' won it' : ''}</h2><p>${won ? gained(log, step, side, needed) : missed(log, step, side, needed, instead)}</p>
+    <p class="seat">${portrait(log.bots[side])}<span>${bid === null ? 'Pass' : html`Bid<b>${bid}</b>`}</span></p><h2>${sideName(log, side)}${won ? ' won it' : ''}</h2><p>${won ? gained(log, step, side, needed) : missed(log, step, side, needed, instead)}</p>
     ${canTry && html`<p class="try"><span>Try another bid</span><button data-action="try" data-side="${side}" data-bid="${now - 1}"${now <= range.lowest ? html` disabled` : ''} aria-label="One point less">−</button><button data-action="try" data-side="${side}" data-bid="${now + 1}"${now >= range.highest ? html` disabled` : ''} aria-label="One point more">+</button></p>`}
   </article>`;
 }

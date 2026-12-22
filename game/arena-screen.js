@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { viewFromLog } from './bot-interface.js';
 import { botById } from './built-in-bots.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { cargo, html, icon, orderStrip, paint, plural, SIDE, sideName } from './page-parts.js';
+import { cargo, html, icon, orderStrip, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -20,7 +20,8 @@ export function openArena(root, app) {
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
     <div data-part="strip"></div>
-    <p class="terms">${RULES.orders} orders, played twice with the seats swapped, ${RULES.capacity} units each time. The lowest valid bid wins, a tie goes to seat ${RULES.tieGoesToSeat}.</p>
+    <p class="terms">${RULES.orders} orders of ${RULES.size.join('–')} units, ceilings ${RULES.ceiling.join('–')}, played twice with the seats swapped. Cost is ${RULES.costPerUnit} a unit, capacity starts at ${RULES.capacity} each time.<br>
+      Valid bids are above cost, up to the ceiling and within capacity. The lowest wins, seat ${RULES.tieGoesToSeat} wins ties, no valid bid means no winner.</p>
     <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
@@ -113,7 +114,7 @@ function verdict(log, step) {
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
-/** A bot is a truck: its name, bid and score on the side, its capacity in the hold, its seat on the door. */
+/** A bot drives a truck: its name, bid and score on the side, its capacity in the hold, its seat on the door. */
 function truck(app, log, step, side, sealed) {
   const won = !sealed && step.winner === side;
   const left = step.capacityBefore[side];
@@ -122,7 +123,7 @@ function truck(app, log, step, side, sealed) {
   const before = total - (step.winner === side ? step.profit : 0);
   const choices = app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === log.bots[side].id ? html` selected` : ''}>${bot.label}</option>`);
   return html`<div class="truck ${SIDE[side]}${won ? ' won' : ''}">
-    <img src="art/truck-${SIDE[side]}.webp" alt="">
+    <img src="art/truck-${SIDE[side]}.webp" alt=""><span class="window">${portrait(log.bots[side])}</span>
     <p class="seat">Seat <b>${step.seats.indexOf(side) + 1}</b></p>
     <div class="board">
       <label class="driver"><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p class="how">${sealed ? 'Has answered' : outcome(step, side)}</p>
