@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { botById } from '../game/built-in-bots.js';
 import { runDuel } from '../game/duel-engine.js';
+import { compareVersions } from '../game/version-comparison.js';
 import { playOutChange } from '../game/why-lost.js';
 import { all, close, hash, nothingOdd, open, page, shows, SHOWN, text } from './open-page.mjs';
 
@@ -112,6 +113,19 @@ test('the leaderboard adds up, and a square opens its duel', async () => {
   await shows('.label p', '45');
   await page.click('.versus.down button');
   await page.until('location.hash.startsWith("#/arena?seed=1&")');
+});
+
+test('the score sheets are the engine\'s, filled where the duel was won, and the total line adds up for every duel', async () => {
+  await open('compare');
+  const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), [1, 2, 3, 4, 5]);
+  const cells = await page.evaluate('[...document.querySelectorAll(".seeds button")].map((seed) => [...seed.querySelectorAll("b")].map((cell) => [Number(cell.textContent), cell.className]))');
+  assert.deepEqual(cells, duels.map(({ x, y }) => [x, y].map(({ total, winner }) => [total[0], { 0: 'won', null: 'drawn' }[winner] ?? ''])));
+  assert.deepEqual(await all('.wins'), ['Wins 2 4', 'Wins 0 4', 'Wins 1 2']);
+  for (let duel = 0; duel < duels.length; duel += 1) {
+    await page.click(`[data-pick="${duel}"]`);
+    const [before, lost, won, after] = (await text('.sum')).match(/\d+/g).map(Number);
+    assert.deepEqual([before, before - lost + won, after], [duels[duel].x.total[0], duels[duel].y.total[0], duels[duel].y.total[0]]);
+  }
 });
 
 test('the comparison follows the picked duel, and a changed order opens its replay', async () => {
