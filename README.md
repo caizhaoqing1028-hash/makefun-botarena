@@ -23,10 +23,10 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 
 | Screen | What it is for |
 | --- | --- |
-| Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. |
-| Replay | Any order of a finished duel, the bid that would have won it, and how the duel would have ended then. |
+| Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. The line below it shows who leads after every order. |
+| Replay | Any order of a finished duel, the bid that would have won it, and how the duel would have gone on from there. |
 | Leaderboard | Every bot against every other on the same seeds, and who beats whom. |
-| Compare | Two versions of a bot against the same rivals and seeds, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
+| Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
 | Developer | Write a bot, run it, open any of its 60 orders, save versions, move duel logs in and out as JSON. |
 
 Space plays and pauses, the arrow keys step, Home and End jump to the first and last order.
