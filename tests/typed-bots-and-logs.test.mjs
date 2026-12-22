@@ -35,6 +35,18 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
   await page.click('[data-action="export"]'); // the page is still alive
 });
 
+test('saved bots join the league, and its table still fits the page', async () => {
+  await open('developer');
+  for (const share of ['0.4', '0.6']) await save(`export default ({ size, ceiling, capacity }) => (size > capacity ? null : Math.round(size * 3 + (ceiling - size * 3) * ${share}));`);
+  await open('leaderboard');
+  await page.click('[name="mine"]');
+  await page.until('document.querySelectorAll(".league tbody tr").length === 8');
+  assert.match((await all('.league tbody .name')).join(), /My bot v1.*My bot v2|My bot v2.*My bot v1/);
+  assert.ok(await page.evaluate('Math.max(...[...document.querySelectorAll(".league tbody td")].map((cell) => cell.getBoundingClientRect().right)) <= innerWidth'));
+  await open('developer');
+  for (let left = 2; left > 0; left -= 1) await page.click('[data-action="remove"]');
+});
+
 test('two saved versions can be compared, and a log of a typed bot comes back whole', async () => {
   await open('developer');
   for (const share of ['0.4', '0.6']) await save(`export default ({ size, ceiling, capacity }) => (size > capacity ? null : Math.round(size * 3 + (ceiling - size * 3) * ${share}));`);
