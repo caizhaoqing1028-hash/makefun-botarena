@@ -1,11 +1,12 @@
 // Takes the four screenshots from the running page: node tools/take-screenshots.mjs
 // Each one opens an address anybody can open, so every number in the pictures can be looked up again.
-import { writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openChrome } from './chrome.mjs';
 import { serveGame } from './serve.mjs';
 
 const MOST_BYTES = 256 * 1024;
+const FOLDER = fileURLToPath(new URL('../screenshots/', import.meta.url));
 const DUEL = 'seed=943&a=taktik-2&b=marge';
 const SHOTS = [
   { name: '1-arena', route: `arena?${DUEL}&step=44`, async then(page) { // let it play on into order 15 and stop the clock there
@@ -17,6 +18,21 @@ const SHOTS = [
   { name: '4-compare', route: 'compare' },
 ];
 
+/** A PNG where it fits the size limit, otherwise the best JPEG that does. */
+async function capture(page) {
+  const png = await page.shot();
+  if (png.length <= MOST_BYTES) return ['png', png];
+  for (let quality = 96; quality > 80; quality -= 1) {
+    const jpg = await page.shot({ format: 'jpeg', quality });
+    if (jpg.length <= MOST_BYTES) return ['jpg', jpg];
+  }
+  throw new Error(`A picture does not fit into ${MOST_BYTES} bytes.`);
+}
+
+/** Every picture on the page has arrived, every animation is over, and the result has been drawn. */
+const SETTLED = `Promise.all([...document.querySelectorAll('img, image')].map((one) => { const copy = new Image(); copy.src = one.href?.baseVal ?? one.src; return copy.decode(); }))
+  .then(() => Promise.all(document.getAnimations().map((one) => one.finished))).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`;
+
 const server = await serveGame();
 const page = await openChrome(1280, 800);
 try {
@@ -26,11 +42,11 @@ try {
     await then?.(page);
     await page.evaluate('document.activeElement?.blur()');
     await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
-    await page.evaluate('Promise.all(document.getAnimations().map((one) => one.finished))');
-    const png = await page.shot();
-    if (png.length > MOST_BYTES) throw new Error(`${name} is ${png.length} bytes, over ${MOST_BYTES}`);
-    writeFileSync(fileURLToPath(new URL(`../screenshots/${name}.png`, import.meta.url)), png);
-    console.log(`${name}.png  ${(png.length / 1024).toFixed(0)} KiB  ${await page.evaluate('location.hash')}`);
+    await page.evaluate(SETTLED);
+    const [kind, bytes] = await capture(page);
+    for (const old of readdirSync(FOLDER).filter((file) => file.startsWith(`${name}.`))) rmSync(FOLDER + old);
+    writeFileSync(`${FOLDER}${name}.${kind}`, bytes);
+    console.log(`${name}.${kind}  ${(bytes.length / 1024).toFixed(0)} KiB  ${await page.evaluate('location.hash')}`);
   }
 } finally {
   await page.close();

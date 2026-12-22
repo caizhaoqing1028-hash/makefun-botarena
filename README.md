@@ -7,7 +7,7 @@
 Two bots bid for the same 30 delivery orders, twice, with sealed bids. You watch the duel, open it again from its seed,
 see which single bid would have turned it, and find every order that a new version of your bot changed.
 
-![Taktik v2 and Marge bid on order 15](screenshots/1-arena.png)
+![Taktik v2 and Marge bid on order 15](screenshots/1-arena.jpg)
 
 ## Open it
 
@@ -46,7 +46,8 @@ A bot is one function. It is asked once per order and returns a whole number, or
 
 ```js
 export default function bid(view, random) {
-  const { size, ceiling, capacity, cost, ordersLeft } = view;
+  const { size, ceiling, capacity, ordersLeft } = view;
+  const cost = size * 3;
   if (size > capacity) return null;
   return Math.round(cost + (ceiling - cost) * 0.5);
 }
@@ -57,7 +58,6 @@ export default function bid(view, random) {
 | `size` | units the order needs, 1 to 5 |
 | `ceiling` | the most it pays, 8 to 28 |
 | `capacity` | units this bot has left in this playing |
-| `cost` | `size` × 3; a bid must be above it |
 | `ordersLeft` | orders still to come after this one |
 
 Nothing a bot is given tells it the rival's bid. The same view must always give the same answer, or the duel could not be replayed:

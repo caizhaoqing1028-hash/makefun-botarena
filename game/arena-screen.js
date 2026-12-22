@@ -1,9 +1,9 @@
 // The live duel: one order at a time, first both bids sealed, then open.
-import { RULES, validRange } from './sealed-bid-rules.js';
+import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { viewFromLog } from './bot-interface.js';
 import { botById } from './built-in-bots.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { cab, hold, html, icon, orderStrip, paint, plural, SIDE, sideName, wheels } from './page-parts.js';
+import { cargo, html, icon, orderStrip, paint, plural, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -17,10 +17,11 @@ export function openArena(root, app) {
 
   root.innerHTML = String(html`<section class="arena">
     <div class="order-line" data-part="order"></div>
-    <div data-part="lane-0"></div>
+    <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
-    <div data-part="lane-1"></div>
     <div data-part="strip"></div>
+    <p class="terms">${RULES.orders} orders, played twice with the seats swapped, ${RULES.capacity} units each time. The lowest valid bid wins, a tie goes to seat ${RULES.tieGoesToSeat}.</p>
+    <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -30,9 +31,10 @@ export function openArena(root, app) {
     const { log } = duel;
     const step = log.steps[at];
     paint(part('order'), orderLine(log, at, sealed));
-    for (const side of [0, 1]) paint(part(`lane-${side}`), lane(app, log, step, side, sealed));
+    paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
     paint(part('strip'), orderStrip(log, at, at + (sealed ? 0 : 1)));
+    paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }
 
@@ -93,44 +95,58 @@ export function openArena(root, app) {
   return { draw, stop: pause, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
-/** Which order this is, what it takes and pays, and the one rule that decides it; at the very end, who won the duel. */
+/** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
 function orderLine(log, at, sealed) {
   const step = log.steps[at];
-  const range = validRange(step);
-  const over = at === log.steps.length - 1 && !sealed;
-  return html`<h1>Playing ${step.playing}, order ${step.order} of ${RULES.orders}</h1>
-    <p>${plural(step.size, 'unit')}, pays up to ${step.ceiling}. ${range === null ? 'No bid can be valid.' : `Valid bids: ${range.lowest === range.highest ? range.lowest : `${range.lowest} to ${range.highest}`}.`}</p>
-    ${over ? html`<p class="rule result ${SIDE[log.winner] ?? ''}">${result(log)}</p>` : html`<p class="rule">Lowest valid bid wins, a tie goes to seat ${RULES.tieGoesToSeat}</p>`}`;
+  const over = at === log.steps.length - 1;
+  const [text, side] = sealed ? ['Both bids are sealed', null] : over ? [result(log), log.winner] : [verdict(log, step), step.winner];
+  return html`<h1>Playing ${step.playing}, order ${step.order} of ${RULES.orders}</h1><p>${plural(step.size, 'unit')}, pays up to ${step.ceiling}</p><p class="verdict ${SIDE[side] ?? ''}">${text}</p>`;
+}
+
+function verdict(log, step) {
+  if (step.winner === null) return validRange(step) === null ? 'No bid can be valid: it goes to nobody' : 'No valid bid: it goes to nobody';
+  const name = sideName(log, step.winner);
+  if (step.decidedBy === 'tie') return `Equal bids: ${name} wins from seat ${RULES.tieGoesToSeat}`;
+  return `${name} wins: ${step.decidedBy === 'only-valid' ? 'the only valid bid' : `${step.bids[step.winner]} is lower than ${step.bids[1 - step.winner]}`}`;
 }
 
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
-function lane(app, log, step, side, sealed) {
+/** A bot is a truck: its name, bid and score on the side, its capacity in the hold, its seat on the door. */
+function truck(app, log, step, side, sealed) {
   const won = !sealed && step.winner === side;
-  const seat = step.seats.indexOf(side) + 1;
   const left = step.capacityBefore[side];
   const after = sealed ? left : step.capacityAfter[side];
   const total = step.totalAfter[side];
   const before = total - (step.winner === side ? step.profit : 0);
-  const bid = step.bids[side];
   const choices = app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === log.bots[side].id ? html` selected` : ''}>${bot.label}</option>`);
-  return html`<div class="lane ${SIDE[side]}${won ? ' won' : ''}">
-    <div class="trailer">
-      <p class="seat">Seat<b>${seat}</b></p>
-      <div class="who"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p>${sealed ? 'Has answered' : outcome(step, side)}</p></div>
-      <div class="figure"><span>Sealed bid</span><b>${sealed ? envelope() : bid ?? html`<small>Pass</small>`}</b></div>
-      <div class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${won ? html`${left} <i>−</i> ${step.size} <i>=</i> ${after}` : after}</b></div>
-      ${hold(left, after)}
+  return html`<div class="truck ${SIDE[side]}${won ? ' won' : ''}">
+    <img src="art/truck-${SIDE[side]}.webp" alt="">
+    <p class="seat">Seat <b>${step.seats.indexOf(side) + 1}</b></p>
+    <div class="board">
+      <label class="driver"><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p class="how">${sealed ? 'Has answered' : outcome(step, side)}</p>
+      ${bidFigure(step, side, sealed)}
       <div class="figure score"><span>Score</span><b>${won ? html`${before} <i>+</i> ${step.profit} <i>=</i> ${total}` : before}</b></div>
     </div>
-    ${cab()}
-    <p class="call">${wheels(3)}<span><code>${callText(viewFromLog(step, side), botById(log.bots[side].id))}</code> ${sealed ? 'has answered' : html`returned <b>${bid ?? 'null'}</b>`}</span>${wheels(1)}</p>
+    <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${won ? html`${left} <i>−</i> ${step.size} <i>=</i> ${after}` : after}</b></p></div>
   </div>`;
 }
 
+/** The bid written as the rule it has to meet, so its validity can be read off; the broken half of an invalid one is struck. */
+function bidFigure(step, side, sealed) {
+  const bid = step.bids[side];
+  if (sealed || bid === null) return html`<div class="figure"><span>Sealed bid</span><b>${sealed ? envelope() : 'Pass'}</b></div>`;
+  const broken = (check) => (step.checks[side] === check ? html` class="broken"` : '');
+  return html`<div class="figure"><span>Cost &lt; bid ≤ ceiling</span><b><i${broken('not-above-cost')}>${costOf(step.size)} &lt;</i> ${bid} <i${broken('over-ceiling')}>≤ ${step.ceiling}</i></b></div>`;
+}
+
 /** The very call the engine made: a bot sees this and nothing else. */
-const callText = (view, bot) => `bid({ ${Object.entries(view).map(([name, value]) => `${name}: ${value}`).join(', ')} }${bot?.bid.length > 1 ? ', random' : ''})`;
+function call(log, step, side, sealed) {
+  const view = Object.entries(viewFromLog(step, side)).map(([name, value]) => `${name}: ${value}`).join(', ');
+  const luck = botById(log.bots[side].id)?.bid.length > 1 ? ', random' : '';
+  return html`<p class="call ${SIDE[side]}"><b>${sideName(log, side)}</b> <code>bid({ ${view} }${luck})</code> ${sealed ? 'has answered' : html`returned <b>${step.bids[side] ?? 'null'}</b>`}</p>`;
+}
 
 function outcome(step, side) {
   if (step.bids[side] === null) return step.size > step.capacityBefore[side] ? `Needs ${step.size}, has ${step.capacityBefore[side]}` : 'Passes';
@@ -148,5 +164,5 @@ function controls(playing, at, log, speed) {
     <button class="main" data-action="play">${icon(playing ? 'pause' : 'play')}${playing ? 'Pause' : 'Play'}</button>
     ${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<button data-action="speed" title="Playing speed">Speed ${speed}×</button>
     <button data-action="replay">Replay and explain</button>
-    <span class="legend">Grey: no valid bid</span><button data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
+    <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }

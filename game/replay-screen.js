@@ -25,7 +25,9 @@ export function openReplay(root, app) {
     const focus = trial?.side ?? (step.winner === null ? 1 - (log.winner ?? 1) : 1 - step.winner);
     const needed = whyOf(duel, at)[focus].needed.bid;
     const ghost = trial ? { ...trial, text: `${trial.bid} instead` } : needed !== undefined && needed !== step.bids[focus] ? { side: focus, bid: needed, text: `${needed} would win` } : null;
-    paint(part('headline'), html`<h1>${whatHappened(log, step)}</h1><p class="${validRange(step) ? SIDE[focus] : ''}">${trial ? tried(duel, at, trial) : wouldHave(duel, at, focus)}</p>`);
+    const headline = whatHappened(log, step);
+    const answer = trial ? tried(duel, at, trial) : wouldHave(duel, at, focus);
+    paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
     paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
     paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side, trial?.side === side ? trial : null)));
     paint(part('strip'), orderStrip(log, at, log.steps.length, duel.turningPoint ? { [duel.turningPoint.step]: true } : {}));
@@ -76,16 +78,17 @@ function wouldHave(duel, at, side) {
   const step = log.steps[at];
   const { needed, instead } = whyOf(duel, at)[side];
   const name = sideName(log, side);
-  if (needed.blocked === 'no-capacity') return `${name} could not carry it: it needs ${step.size}, ${plural(step.capacityBefore[side], 'unit')} left`;
+  if (needed.blocked === 'no-capacity') return `The order needs ${plural(step.size, 'unit')} and ${name} had ${step.capacityBefore[side]}`;
   if (needed.blocked === 'no-room') return `No valid bid exists: the cost of ${costOf(step.size)} reaches the ceiling`;
-  if (needed.blocked === 'too-low') return `No valid bid of ${name} could win: it had to be ${costOf(step.size)} or less`;
+  if (needed.blocked === 'too-low') return `${name} had no winning bid: it took ${costOf(step.size)} or less`;
   if (instead === null) return `${needed.bid} would have won it for ${signed(needed.bid - costOf(step.size))}`;
   const now = verdictOf(log.total, side);
   const then = verdictOf(instead.total, side);
   const final = `${instead.total[side]} to ${instead.total[1 - side]}`;
-  if (then !== now) return { won: `${needed.bid} would have won it, and the duel ${final}`, drawn: `${needed.bid} would have won it, and drawn the duel ${final}`, lost: `${needed.bid} would have won it, but lost the duel ${final}` }[then];
-  if (instead.gain > 0) return `${needed.bid} would have won it and paid off: ${final} at the end`;
-  return `${needed.bid} would have won it ${instead.gain === 0 ? 'for nothing' : 'at a loss'}: ${final} at the end`;
+  const wins = `${needed.bid} would have won it`;
+  if (then !== now) return { won: `${wins}, and the duel ${final}`, drawn: `${wins}, and drawn the duel ${final}`, lost: `${wins}, but lost the duel ${final}` }[then];
+  if (instead.gain === 0) return `${wins}, final still ${final}`;
+  return `${wins}${instead.gain > 0 ? ': final' : ' but ended worse:'} ${final}, not ${log.total[side]} to ${log.total[1 - side]}`;
 }
 
 const verdictOf = (total, side) => (total[side] > total[1 - side] ? 'won' : total[side] === total[1 - side] ? 'drawn' : 'lost');

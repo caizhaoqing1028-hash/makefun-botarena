@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { openChrome } from '../tools/chrome.mjs';
 import { serveGame } from '../tools/serve.mjs';
+import { botById } from '../game/built-in-bots.js';
+import { runDuel } from '../game/duel-engine.js';
 
 let server;
 let page;
@@ -37,7 +39,8 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   await open(`arena?${SHOWN}&step=45`);
   assert.equal(await text('.order-line h1'), 'Playing 2, order 15 of 30');
   assert.equal(await hash(), 'A22C51FF');
-  assert.deepEqual(await all('.lane .figure b'), ['19', '20', '125', '18', '8 − 3 = 5', '119 + 9 = 128']);
+  assert.deepEqual(await all('.truck .figure b'), ['9 < 19 ≤ 25', '125', '20', '9 < 18 ≤ 25', '119 + 9 = 128', '8 − 3 = 5']);
+  assert.equal(await text('.verdict'), 'Marge wins: 18 is lower than 19');
   await page.click('[data-action="next"]');
   assert.equal(await text('.order-line h1'), 'Playing 2, order 16 of 30');
   await page.press('ArrowLeft');
@@ -53,6 +56,32 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   await page.press('End');
   assert.equal(await text('.order-line h1'), 'Playing 2, order 30 of 30');
   assert.match(await page.evaluate('location.hash'), /seed=943&a=taktik-2&b=marge&step=60/);
+});
+
+test('every number and every crate on the arena is the engine\'s, order by order', async () => {
+  for (const [seed, a, b] of [[943, 'taktik-2', 'marge'], [5, 'zufall', 'sprint'], [31, 'falke', 'taktik-1']]) {
+    await open(`arena?seed=${seed}&a=${a}&b=${b}&step=1`);
+    const shown = await page.evaluate(`(() => {
+      const read = (root, selector) => root.querySelector(selector).textContent.replace(/\\s+/g, ' ').trim();
+      const count = (root, selector) => root.querySelectorAll(selector).length;
+      return Array.from({ length: 60 }, (_, i) => {
+        if (i > 0) document.querySelector('[data-action="next"]').click();
+        return { trucks: [...document.querySelectorAll('.truck')].map((truck) => [read(truck, '.seat'), read(truck, '.board .figure b'), read(truck, '.score b'), read(truck, '.hold b'), count(truck, '.cargo image'), count(truck, '.fresh')]),
+          crates: count(document, '.ruler [href="art/crate.webp"]'), blocks: count(document, '.ruler [href="art/block.webp"]'), calls: [...document.querySelectorAll('.call')].map((line) => line.textContent.replace(/\\s+/g, ' ').trim()) };
+      });
+    })()`);
+    const { steps } = runDuel(seed, [botById(a), botById(b)]);
+    steps.forEach((step, i) => {
+      const expected = [0, 1].map((side) => {
+        const [won, bid, left, total] = [step.winner === side, step.bids[side], step.capacityBefore[side], step.totalAfter[side]];
+        return [`Seat ${step.seats.indexOf(side) + 1}`, bid === null ? 'Pass' : `${step.size * 3} < ${bid} ≤ ${step.ceiling}`, won ? `${total - step.profit} + ${step.profit} = ${total}` : `${total}`,
+          won ? `${left} − ${step.size} = ${left - step.size}` : `${left}`, 24 - step.capacityAfter[side], won ? step.size : 0];
+      });
+      assert.deepEqual(shown[i].trucks, expected, `seed ${seed}, step ${i + 1}`);
+      assert.deepEqual([shown[i].crates, shown[i].blocks], [step.size, step.profit]);
+      shown[i].calls.forEach((line, side) => assert.ok(line.includes(`bid({ size: ${step.size}, ceiling: ${step.ceiling}, capacity: ${step.capacityBefore[side]}, ordersLeft: ${30 - step.order} }`) && line.endsWith(`returned ${step.bids[side]}`), line));
+    });
+  }
 });
 
 test('the seed and the bots can be changed, and a wrong seed says so', async () => {
@@ -123,7 +152,7 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
   const bot = (...body) => ['export default function bid(view, random) {', ...body, '}'].join('\n');
   await page.click('[value="run"]');
   await shows('[data-part="result"]', 'of 60');
-  assert.equal(await run(bot('  return view.cost +;'), 'Line 2: SyntaxError'), 2);
+  assert.equal(await run(bot('  return view.size +;'), 'Line 2: SyntaxError'), 2);
   assert.equal(await run(bot('  const half = 2;', '  return view.price.low;'), 'Line 3: TypeError'), 3);
   assert.equal(await run(bot('  return "12";'), 'not the text "12"'), 0);
   assert.equal(await run(bot('  return Math.random() * 20;'), 'Line 2: Error'), 2);
@@ -132,7 +161,7 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
   assert.equal(await run('const bid = () => 9;', 'export default function bid'), 0);
   assert.equal(await run(bot('  return typeof fetch + typeof postMessage;'), 'undefinedundefined'), 0);
   assert.equal(await run(bot('  return view.ceiling + 1;'), 'over the ceiling of'), 0);
-  assert.equal(await run(bot('  return Math.floor(view.cost + 1 + random() * 3);'), 'of 60'), 0);
+  assert.equal(await run(bot('  return Math.floor(view.size * 3 + 1 + random() * 3);'), 'of 60'), 0);
   assert.equal(await run(bot('  while (true) {}'), 'was stopped after 3 seconds. It never answered the order with'), 0);
   await page.click('[data-action="export"]'); // the page is still alive
 });
@@ -140,7 +169,7 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
 test('two saved versions can be compared, and a log of a typed bot comes back whole', async () => {
   await open('developer');
   for (const share of ['0.4', '0.6']) {
-    await page.fill('[data-part="source"]', `export default (view) => (view.size > view.capacity ? null : Math.round(view.cost + (view.ceiling - view.cost) * ${share}));`);
+    await page.fill('[data-part="source"]', `export default ({ size, ceiling, capacity }) => (size > capacity ? null : Math.round(size * 3 + (ceiling - size * 3) * ${share}));`);
     await page.click('[value="save"]');
     await shows('[data-part="result"]', 'Saved My bot');
   }

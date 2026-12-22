@@ -1,4 +1,6 @@
 // The house bots. Each is a pure function of what the rules let it see, so its duels replay exactly.
+import { costOf } from './sealed-bid-rules.js';
+
 export const BUILT_IN_BOTS = [
   {
     id: 'sprint',
@@ -60,10 +62,11 @@ export function botLabel({ id, name, version }) {
   return id.startsWith('taktik') || id.startsWith('mine:') ? `${name} v${version}` : name;
 }
 
-const roomIn = (view) => view.ceiling - view.cost;
+const roomIn = (view) => view.ceiling - costOf(view.size);
 
 /** A valid bid that share of the way from cost to ceiling, or a pass when the order is out of reach. */
 function offer(view, share) {
-  if (view.size > view.capacity || view.cost >= view.ceiling) return null;
-  return Math.min(view.ceiling, Math.max(view.cost + 1, Math.round(view.cost + share * roomIn(view))));
+  const cost = costOf(view.size);
+  if (view.size > view.capacity || cost >= view.ceiling) return null;
+  return Math.min(view.ceiling, Math.max(cost + 1, Math.round(cost + share * roomIn(view))));
 }

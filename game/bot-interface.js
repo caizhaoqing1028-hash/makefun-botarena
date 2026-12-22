@@ -1,5 +1,5 @@
 // The contract every bot is written to. A bot is { id, name, version, about, bid(view, random) }.
-import { RULES, costOf } from './sealed-bid-rules.js';
+import { RULES } from './sealed-bid-rules.js';
 
 /**
  * What a bot is shown on every order. Nothing here, and nothing else it can reach, tells it the rival's bid.
@@ -7,10 +7,9 @@ import { RULES, costOf } from './sealed-bid-rules.js';
  *   size        units this order needs, 1 to 5
  *   ceiling     the most this order pays, 8 to 28
  *   capacity    units this bot has left in this playing
- *   cost        size × 3; a bid must be above it
  *   ordersLeft  orders still to come after this one
  */
-export const viewOf = ({ size, ceiling, number }, capacity) => Object.freeze({ size, ceiling, capacity, cost: costOf(size), ordersLeft: RULES.orders - number });
+export const viewOf = ({ size, ceiling, number }, capacity) => Object.freeze({ size, ceiling, capacity, ordersLeft: RULES.orders - number });
 
 /**
  * Ask one bot for one bid: a whole number, or null to pass. `random` is a random() that repeats with the seed, for bots

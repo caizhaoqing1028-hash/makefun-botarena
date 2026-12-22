@@ -9,7 +9,6 @@ const FIELDS = [
   ['size', `units the order needs, ${RULES.size.join(' to ')}`],
   ['ceiling', `the most it pays, ${RULES.ceiling.join(' to ')}`],
   ['capacity', `units you have left, ${RULES.capacity} at first`],
-  ['cost', `size × ${RULES.costPerUnit}; a bid must be above it`],
   ['ordersLeft', 'orders still to come after this one'],
 ];
 
@@ -25,7 +24,7 @@ export function openDeveloper(root, app) {
       <div aria-live="polite" data-part="result"></div>
     </div><div class="manual">
       <h2>What bid(view, random) gets</h2><dl>${FIELDS.map(([name, meaning]) => html`<dt>${name}</dt><dd>${meaning}</dd>`)}</dl>
-      <p>Return a whole number to bid, or null to pass. The same view must always give the same answer, so for luck call random(): it repeats with the seed.</p>
+      <p>Return a whole number above size × ${RULES.costPerUnit} and up to the ceiling, or null to pass. The same view must always give the same answer, so for luck call random(): it repeats with the seed.</p>
       <h2>Your versions</h2><div data-part="versions"></div>
       <h2>Duel logs</h2><p>A log holds the seed, both bots, all 60 orders and its hash. Importing checks the hash, the rules, the orders and the bids.</p>
       <p class="transport"><button data-action="export">Export this duel as JSON</button><button data-action="import">Import a JSON log</button></p>

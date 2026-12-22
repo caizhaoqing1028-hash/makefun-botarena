@@ -3,8 +3,9 @@ const KEY = 'botarena.my-bots';
 
 export const STARTER_SOURCE = `// Asked once per order. Return a bid, or null to pass.
 export default function bid(view) {
-  const { size, ceiling, capacity, cost } = view;
+  const { size, ceiling, capacity } = view;
   if (size > capacity) return null;  // cannot carry it
+  const cost = size * 3;             // a bid must be above this
   const room = ceiling - cost;       // the most it can earn
   if (room / size < 5) return null;  // pays too little
   return Math.round(cost + room * 0.6);

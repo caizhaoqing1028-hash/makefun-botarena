@@ -72,7 +72,7 @@ test('both playings use the same orders with the seats swapped, and both bots st
 });
 
 test('seat priority follows the seat, not the bot', () => {
-  const twin = (id) => ({ id, name: id, version: 1, bid: (view) => (view.cost < view.ceiling && view.size <= view.capacity ? view.cost + 1 : null) });
+  const twin = (id) => ({ id, name: id, version: 1, bid: ({ size, ceiling, capacity }) => (costOf(size) < ceiling && size <= capacity ? costOf(size) + 1 : null) });
   const log = runDuel(7, [twin('a'), twin('b')]);
   for (const step of log.steps) if (step.decidedBy === 'tie') assert.equal(step.winner, step.playing === 1 ? 0 : 1);
   assert.equal(log.total[0], log.total[1]);
@@ -103,10 +103,10 @@ test('in every built-in duel the books balance: capacity, playing score and tota
 test('a bot sees the order and its own capacity, never the rival or its bid', () => {
   const seen = [];
   const draws = [];
-  const spy = { id: 'spy', name: 'Spy', version: 1, bid: (view, random) => { seen.push(view); draws.push(random()); return view.size <= view.capacity && view.cost < view.ceiling && view.size === 1 ? view.cost + 1 : null; } };
+  const spy = { id: 'spy', name: 'Spy', version: 1, bid: (view, random) => { seen.push(view); draws.push(random()); return view.size <= view.capacity && view.size === 1 ? costOf(1) + 1 : null; } };
   const log = runDuel(3, [spy, botById('taktik-1')]);
   assert.equal(seen.length, 60);
-  for (const view of seen) assert.deepEqual(Object.keys(view), ['size', 'ceiling', 'capacity', 'cost', 'ordersLeft']);
+  for (const view of seen) assert.deepEqual(Object.keys(view), ['size', 'ceiling', 'capacity', 'ordersLeft']);
   assert.ok(seen.every((view) => Object.isFrozen(view)));
   assert.deepEqual([seen[0].ordersLeft, seen[29].ordersLeft, seen[30].ordersLeft], [29, 0, 29]);
   assert.deepEqual(log.steps.map((step) => viewFromLog(step, 0)), seen, 'the call the arena prints is the call the engine made');
