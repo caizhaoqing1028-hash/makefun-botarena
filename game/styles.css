@@ -75,8 +75,8 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .plate { display: flex; line-height: 1.12; }
 .plate div { flex: auto; padding: 0.18rem 0 0.22rem 0.55rem; }
 .plate div + div { border-left: 0.1rem solid var(--ink); }
-.plate dt { font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
-.plate dd { color: var(--quiet); font-size: 1.05rem; white-space: nowrap; }
+.plate dt { font-size: 1.45rem; font-weight: 700; white-space: nowrap; }
+.plate dd { color: var(--quiet); font-size: 1.1rem; white-space: nowrap; }
 .trucks { position: relative; display: flex; justify-content: space-between; }
 .trucks::before { content: ''; position: absolute; left: 50%; bottom: -0.45rem; width: 100vw; height: 2.35rem; margin-left: -50vw; background: linear-gradient(#8d9a95 0.12rem, #b7c2bd 0 0.34rem, #a7b4af 0); } /* the road */
 .truck { position: relative; width: 36.75rem; height: 13.4rem; }
