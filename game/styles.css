@@ -219,11 +219,12 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .seeds button[aria-pressed="true"] { border-color: var(--ink); background: var(--label); }
 .compare h2 { margin-top: 0.4rem; font-size: 2.5rem; line-height: 1.2; }
 .chart { display: flex; gap: 1.2rem; height: 17rem; margin: 0.4rem 0; }
-.versions-side { display: grid; grid-template-rows: 1fr 2.5rem 1fr; width: 10.5rem; }
+.versions-side { display: grid; grid-template-rows: 1fr 2.5rem 1fr; width: 11.6rem; }
 .versions-side p { display: grid; align-content: center; }
 .versions-side select { margin-left: -0.3rem; font-size: 1.6rem; }
-.versions-side b { display: flex; align-items: center; gap: 0.3rem; font-size: 3.4rem; line-height: 1; }
-.versions-side .portrait { width: 3.9rem; margin-left: -0.5rem; }
+.versions-side b { display: flex; align-items: center; gap: 0.25rem; font-size: 3.1rem; line-height: 1; }
+.versions-side small { padding-top: 0.7rem; color: var(--quiet); font-size: 1.8rem; font-weight: 600; white-space: nowrap; }
+.versions-side .portrait { width: 3.6rem; margin-left: -0.5rem; }
 .versions-side p:last-child { color: var(--a); }
 .versions-side span { align-self: center; font-size: 1.6rem; }
 .playing { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.25rem; flex-basis: 0; }
@@ -240,7 +241,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .change .newer b { color: var(--a); }
 .change small { color: var(--quiet); font-size: min(1.15rem, calc(20rem / var(--n))); font-weight: 400; line-height: 1.9rem; white-space: nowrap; }
 .dense .change small { visibility: hidden; }
-.changes { margin-top: 1.2rem; background: var(--paper); }
+.in-full { margin-top: 0.1rem; font-size: 1.6rem; line-height: 1.2; }
+.changes { margin-top: 0.6rem; background: var(--paper); }
 .changes td, .changes tbody th { height: 2.9rem; border-top: 0.08rem solid var(--line); }
 .changes tbody th { font-weight: 600; }
 .changes .direct th { background: var(--label); }

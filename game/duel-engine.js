@@ -1,7 +1,7 @@
 // Plays a duel from its seed. No clock and no page: the arena, replay, league, comparison and log checks all call it.
 import { RULES, settleOrder } from './sealed-bid-rules.js';
 import { luckFor, ordersFromSeed } from './seeded-orders.js';
-import { askBot, viewOf } from './bot-interface.js';
+import { askBot, viewFromLog, viewOf } from './bot-interface.js';
 
 /** The part of a bot a log or a table keeps: who it is, without its code. */
 export const identityOf = ({ id, name, version }) => ({ id, name, version });
@@ -17,6 +17,12 @@ export function runDuel(seed, bots, change = null) {
     return askBot(bots[side], viewOf(order, capacityLeft), luckFor(seed, side, playing, order.number));
   };
   return { seed, bots: bots.map(identityOf), ...settleDuel([orders, orders], answer) };
+}
+
+/** What `bot` would have answered at one step of a finished duel, had it sat in `side`'s place there. */
+export function answerInPlace(bot, log, index, side) {
+  const step = log.steps[index];
+  return askBot(bot, viewFromLog(step, side), luckFor(log.seed, side, step.playing, step.order));
 }
 
 /**

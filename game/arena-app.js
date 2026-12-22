@@ -93,7 +93,7 @@ export function startApp(main, header) {
     open(next) {
       line.stop();
       screen?.stop();
-      name = SCREENS[next] ? next : 'arena';
+      name = Object.hasOwn(SCREENS, next) ? next : 'arena';
       main.onsubmit = main.oninput = main.onchange = main.onclick = null;
       document.body.dataset.screen = name;
       document.title = `${SCREENS[name][0]}, BotArena`;

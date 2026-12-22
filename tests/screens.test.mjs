@@ -113,6 +113,13 @@ test('the comparison follows the picked duel, and a changed order opens its repl
   await shows('.compare h1', 'Marge');
 });
 
+test('an address nobody would write still opens a working screen', async () => {
+  for (const odd of ['nowhere', 'toString', '__proto__', 'arena?seed=abc&step=x', 'arena?a=__proto__&b=nobody', 'replay?seed=%E0%A4%A&step=999']) {
+    await open(odd);
+    assert.ok(await page.evaluate('document.querySelector("h1")?.innerText.length > 5'), odd);
+  }
+});
+
 test('on a phone nothing sticks out sideways', async () => {
   await page.size(390, 800);
   for (const route of [`arena?${SHOWN}&step=45`, `replay?${SHOWN}&step=41`, 'leaderboard', 'compare', 'developer']) {

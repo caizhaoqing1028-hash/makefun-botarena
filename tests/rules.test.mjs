@@ -223,7 +223,13 @@ test('a comparison lists exactly the orders whose result changed', () => {
     duel.x.steps.forEach((step, index) => assert.equal(listed.has(index), step.winner !== duel.y.steps[index].winner || step.profit !== duel.y.steps[index].profit));
     assert.equal(duel.changes.reduce((sum, change) => sum + change.difference, 0), duel.difference);
     if (duel.changes.length) assert.equal(duel.changes[0].cause, 'direct', 'the first change in a duel has no earlier change to blame');
+    for (const { step, cause, before, after } of duel.changes) {
+      const inPlace = botById('taktik-2').bid(viewFromLog(before, 0));
+      assert.equal(cause, inPlace === before.bids[0] ? 'knock-on' : 'direct', `step ${step}`);
+      if (cause === 'knock-on') assert.notDeepEqual(before.capacityBefore, after.capacityBefore, 'a knock-on needs other capacity somewhere');
+    }
   }
+  assert.ok(new Set(report.changed.map((change) => change.cause)).size === 2, 'both kinds occur');
   assert.ok(report.y.points > report.x.points);
 });
 

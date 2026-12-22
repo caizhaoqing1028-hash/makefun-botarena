@@ -1,10 +1,10 @@
 // Two versions of a bot on identical work: the same rivals, the same seeds, the same orders.
-import { identityOf, runDuel } from './duel-engine.js';
+import { answerInPlace, identityOf, runDuel } from './duel-engine.js';
 
 /**
  * Run X and Y against each rival on each seed and list every order whose result changed: who won it, or for how much.
- * A change is 'direct' when the two versions stood at the same capacity and simply answered differently, and
- * 'knock-on' when an earlier change had already left them, or the rival, with other capacity.
+ * A change is 'direct' when Y, put in X's place at that order, answers it differently. It is a 'knock-on' when Y would
+ * have answered as X did, and only the capacity that earlier changes left, its own or the rival's, made the difference.
  */
 export function compareVersions(botX, botY, rivals, seeds) {
   const duels = [];
@@ -18,14 +18,22 @@ export function compareVersions(botX, botY, rivals, seeds) {
         const after = y.steps[step];
         const earned = (result) => (result.winner === 0 ? result.profit : 0);
         if (before.winner === after.winner && before.profit === after.profit) return;
-        const sameStart = `${before.capacityBefore}` === `${after.capacityBefore}`;
-        duel.changes.push({ rival: duel.rival, seed, step, before, after, difference: earned(after) - earned(before), cause: sameStart ? 'direct' : 'knock-on' });
+        duel.changes.push({ rival: duel.rival, seed, step, before, after, difference: earned(after) - earned(before), cause: answersAlike(botY, x, step) ? 'knock-on' : 'direct' });
       });
       duels.push(duel);
       changed.push(...duel.changes);
     }
   }
   return { versions: [botX, botY].map(identityOf), duels, changed, x: tally(duels, 'x'), y: tally(duels, 'y') };
+}
+
+/** Would `bot` have given the answer side 0 gave at this step? A bot that fails in that place does not answer alike. */
+function answersAlike(bot, log, step) {
+  try {
+    return answerInPlace(bot, log, step, 0) === log.steps[step].bids[0];
+  } catch {
+    return false;
+  }
 }
 
 function tally(duels, version) {

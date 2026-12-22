@@ -67,10 +67,13 @@ function verdict({ versions: [older, newer], duels, x, y }) {
 }
 
 function noteFor({ versions: [older, newer], changed }) {
-  const known = older.name === newer.name && older.version === newer.version - 1 ? VERSION_NOTES[newer.id] : null;
   if (changed.length === 0) return 'The same rivals, seeds and orders, and every order ended the same.';
-  return `${plural(changed.length, 'order')} ended differently: ${known ?? 'the rivals and the seeds were the same.'}`;
+  const chosen = changed.filter((change) => change.cause === 'direct').length;
+  return `${plural(changed.length, 'order')} ended differently: ${chosen} by ${shortName(newer, older)}'s own choice, ${changed.length - chosen} as a knock-on.`;
 }
+
+/** What the newer version does otherwise, where that is known: the built-in ones say it, a typed one is asked nothing. */
+const newIn = (older, newer) => (older.name === newer.name && older.version === newer.version - 1 && VERSION_NOTES[newer.id]) || `${shortName(newer, older)} chose otherwise.`;
 
 const botMenu = (app, name, label, value) => html`<label><span class="hidden">${label}</span><select name="${name}">${app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === value ? html` selected` : ''}>${bot.label}</option>`)}</select></label>`;
 
@@ -98,9 +101,10 @@ function changesIn(app, { duels, versions }, { duel: chosen }) {
   const turned = outcome(x) === outcome(y) ? `still a ${outcome(y)}` : `a ${outcome(x)} became a ${outcome(y)}`;
   return html`<h2>${botLabel(rival)}, seed ${seed}: ${plural(changes.length, 'order')} changed, ${turned}</h2>
     ${changeChart(app, duel, versions)}
-    <p>${changes.length === 0 ? 'Both versions got the same result on every order.' : html`Yellow: ${shortName(newer, older)} answered differently. Grey: a knock-on of the capacity that left it.`} ${botLabel(rival)} scored ${x.total[1]}${x.total[1] === y.total[1] ? ' both times' : ` and then ${y.total[1]}`}.</p>
+    <p>${changes.length === 0 ? 'Both versions got the same result on every order.' : html`Yellow: ${newIn(older, newer)} Grey: a knock-on, the same choice with other capacity left.`}</p>
+    ${changes.length > 0 && html`<h3 class="in-full">${changes.length === 1 ? 'The changed order' : `All ${changes.length} changed orders`} in full</h3>
     <table class="changes"><thead><tr><th class="name">Order</th><th>Units</th><th>Ceiling</th><th>${botLabel(older)}</th><th>${botLabel(newer)}</th><th>Points</th><th class="name">Why</th><th>Replay it</th></tr></thead>
-      <tbody>${changes.map((change) => changeRow(change, versions))}</tbody></table>`;
+      <tbody>${changes.map((change) => changeRow(change, versions))}</tbody></table>`}`;
 }
 
 function changeChart(app, { x, y, changes }, [older, newer]) {
@@ -116,7 +120,7 @@ function changeChart(app, { x, y, changes }, [older, newer]) {
   };
   const groups = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
   return html`<div class="chart${changes.length > 24 ? ' dense' : ''}" style="--n:${Math.max(changes.length, 12)}">
-    <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${portrait(older)}${x.total[0]}</b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${portrait(newer)}${y.total[0]}</b></p></div>
+    <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${portrait(older)}${x.total[0]}<small>: ${x.total[1]}</small></b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${portrait(newer)}${y.total[0]}<small>: ${y.total[1]}</small></b></p></div>
     ${groups.map((group, i) => group.length > 0 && html`<div class="playing" style="flex-grow:${group.length}" role="group" aria-label="Playing ${i + 1}"><h3>Playing ${i + 1}</h3>${group.map(column)}</div>`)}
   </div>`;
 }
@@ -137,7 +141,7 @@ function resultOf(step) {
 }
 
 function changeRow({ before, after, step, difference, cause }, [older, newer]) {
-  const why = cause === 'direct' ? 'A different answer' : before.capacityBefore[0] !== after.capacityBefore[0] ? `${before.capacityBefore[0]} units left became ${after.capacityBefore[0]}` : `The rival's ${before.capacityBefore[1]} units left became ${after.capacityBefore[1]}`;
+  const why = cause === 'direct' ? `${shortName(newer, older)}'s own choice` : before.capacityBefore[0] !== after.capacityBefore[0] ? `${before.capacityBefore[0]} units left became ${after.capacityBefore[0]}` : `The rival's ${before.capacityBefore[1]} units left became ${after.capacityBefore[1]}`;
   return html`<tr class="${cause}"><th class="name" scope="row">${orderName(before)}</th><td>${before.size}</td><td>${before.ceiling}</td><td>${resultOf(before)}</td><td>${resultOf(after)}</td><td><b class="${tone(difference)}">${signed(difference)}</b></td><td class="name">${why}</td>
     <td><button data-open="${older.id}" data-at="${step}">v${older.version}</button> <button data-open="${newer.id}" data-at="${step}">v${newer.version}</button></td></tr>`;
 }
