@@ -57,6 +57,8 @@ export function cargo(before, after, cabOnRight) {
   return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${2 * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
 }
 
+const STRIP_LEGEND = ['Line: the lead. Number: units', 'Colour: who won, grey: nobody'];
+
 /**
  * All 60 orders in a row, coloured by winner, under the lead they led to: above the line side A is ahead, below it side B.
  * Orders from `shown` on are blank. `marked` underlines an order. `other` is what playOutChange found: with one bid
@@ -77,7 +79,7 @@ export function orderStrip(log, current, { shown = log.steps.length, marked = nu
     });
     const points = log.steps[Math.min(shown, first + RULES.orders) - 1];
     const changed = other?.step >= first && other.step < first + RULES.orders;
-    return html`<div class="strip-playing"><p class="strip-name"><b>Playing ${playing}</b> ${sideName(log, playing === 1 ? 0 : 1)} in seat 1${changed && html`<span class="${SIDE[other.side]}">Dashed: the lead with ${other.bid}</span>`}</p>
+    return html`<div class="strip-playing"><p class="strip-name"><b>Playing ${playing}</b> ${sideName(log, playing === 1 ? 0 : 1)} in seat 1<span class="${changed ? SIDE[other.side] : ''}">${changed ? `Dashed: the lead with ${other.bid}` : STRIP_LEGEND[playing - 1]}</span></p>
       <p class="strip-points">${points?.playing === playing && [0, 1].map((side) => html`<b class="${SIDE[side]}" title="Points for ${sideName(log, side)} in playing ${playing}">${points.scoreAfter[side]}</b>${side === 0 && ' : '}`)}</p>
       ${leadLine(log, other, first, shown, scale)}<div class="cells">${cells}</div></div>`;
   });

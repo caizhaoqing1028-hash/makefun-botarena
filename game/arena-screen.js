@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { viewFromLog } from './bot-interface.js';
 import { botById } from './built-in-bots.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { capacitySum, cargo, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName } from './page-parts.js';
+import { capacitySum, cargo, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -33,7 +33,7 @@ export function openArena(root, app) {
     <div data-part="ruler"></div>
     <div class="waybill">
       <div data-part="strip"></div>
-      <div class="calls"><div data-part="calls"></div><p class="legend">Line: the lead. Number: units<br>Colour: who won it, grey: nobody</p></div>
+      <div class="calls"><div data-part="calls"></div><div class="before" data-part="before"></div></div>
       <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     </div>
     <div class="controls" data-part="controls"></div>
@@ -49,6 +49,7 @@ export function openArena(root, app) {
     paint(part('ruler'), priceRuler(log, step, { sealed }));
     paint(part('strip'), orderStrip(log, at, { shown: at + (sealed ? 0 : 1) }));
     paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
+    paint(part('before'), at === 0 ? html`<p>The first order</p>` : log.steps.slice(Math.max(0, at - 2), at).reverse().map((one) => earlier(log, one)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }
 
@@ -160,6 +161,11 @@ function call(log, step, side, sealed) {
   const view = Object.entries(viewFromLog(step, side)).map(([name, value]) => `${name}: ${value}`).join(', ');
   const luck = botById(log.bots[side].id)?.bid.length > 1 ? ', random' : '';
   return html`<p class="call ${SIDE[side]}"><b>${sideName(log, side)}</b> <code>bid({ ${view} }${luck})</code> ${sealed ? 'has answered' : html`returned <b>${step.bids[side] ?? 'null'}</b>`}</p>`;
+}
+
+/** An order before this one: both bids, and who won it for how much. */
+function earlier(log, step) {
+  return html`<p>Order ${step.order}</p><p>${[0, 1].map((side) => html`<b class="${SIDE[side]}">${step.bids[side] ?? 'pass'}</b>${side === 0 && ' : '}`)}</p><p>${step.winner === null ? 'nobody' : `${sideName(log, step.winner)} ${signed(step.profit)}`}</p>`;
 }
 
 function outcome(step, side) {

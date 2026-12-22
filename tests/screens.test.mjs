@@ -1,7 +1,7 @@
 // The screens in a real Chrome: every number shown is the engine's, every control does what it says.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { botById } from '../game/built-in-bots.js';
+import { botById, botLabel } from '../game/built-in-bots.js';
 import { runDuel } from '../game/duel-engine.js';
 import { compareVersions } from '../game/version-comparison.js';
 import { playOutChange } from '../game/why-lost.js';
@@ -41,7 +41,7 @@ test('every number and every crate on the arena is the engine\'s, order by order
       return Array.from({ length: 60 }, (_, i) => {
         if (i > 0) document.querySelector('[data-action="next"]').click();
         return { trucks: [...document.querySelectorAll('.truck')].map((truck) => [read(truck, '.seat'), read(truck, '.board .figure b'), read(truck, '.score b'), read(truck, '.hold b'), count(truck, '.cargo image'), count(truck, '.fresh')]),
-          crates: count(document, '.ruler [href="art/crate.webp"]'), blocks: count(document, '.ruler [href="art/block.webp"]'), calls: [...document.querySelectorAll('.call')].map((line) => line.textContent.replace(/\\s+/g, ' ').trim()) };
+          crates: count(document, '.ruler [href="art/crate.webp"]'), blocks: count(document, '.ruler [href="art/block.webp"]'), calls: [...document.querySelectorAll('.call')].map((line) => line.textContent.replace(/\\s+/g, ' ').trim()), before: [...document.querySelectorAll('.before p')].map((line) => line.textContent) };
       });
     })()`);
     const { steps } = runDuel(seed, [botById(a), botById(b)]);
@@ -53,6 +53,8 @@ test('every number and every crate on the arena is the engine\'s, order by order
       });
       assert.deepEqual(shown[i].trucks, expected, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual([shown[i].crates, shown[i].blocks], [step.size, step.profit]);
+      const before = steps.slice(Math.max(0, i - 2), i).reverse().flatMap(({ order, bids, winner, profit }) => [`Order ${order}`, bids.map((bid) => bid ?? 'pass').join(' : '), winner === null ? 'nobody' : `${botLabel(botById([a, b][winner]))} +${profit}`]);
+      assert.deepEqual(shown[i].before, i === 0 ? ['The first order'] : before);
       shown[i].calls.forEach((line, side) => assert.ok(line.includes(`bid({ size: ${step.size}, ceiling: ${step.ceiling}, capacity: ${step.capacityBefore[side]}, ordersLeft: ${30 - step.order} }`) && line.endsWith(`returned ${step.bids[side]}`), line));
     });
   }

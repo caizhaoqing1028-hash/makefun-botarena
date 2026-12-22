@@ -116,7 +116,8 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .hold .figure i { color: #c4d0cb; }
 .calls { display: flex; justify-content: space-between; }
 .calls > * { padding: 0.18rem 0.55rem 0.22rem; }
-.calls .legend { border-left: 0.1rem solid var(--ink); }
+.before { display: grid; grid-template-columns: repeat(3, auto); column-gap: 0.9rem; border-left: 0.1rem solid var(--ink); color: var(--quiet); font-size: 1.15rem; line-height: 1.2; white-space: nowrap; }
+.before b { color: var(--side); }
 .call { font-size: 1.15rem; line-height: 1.2; color: var(--quiet); white-space: nowrap; }
 .call code { font: 1.1rem/1 "Cascadia Code", Consolas, monospace; color: var(--ink); }
 .call b { color: var(--side); }
@@ -143,7 +144,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .strip-playing + .strip-playing { border-left: 0.1rem solid var(--ink); }
 .strip-name { display: flex; flex-wrap: wrap; column-gap: 0.4rem; color: var(--quiet); font-size: 1.1rem; line-height: 1.1; }
 .strip-name b { color: var(--ink); font-size: 1.2rem; }
-.strip-name span { margin-left: auto; color: var(--side); }
+.strip-name span { margin-left: auto; color: var(--side, var(--quiet)); }
 .strip-points { font-size: 1.5rem; line-height: 0.85; }
 .strip-points b { color: var(--side); }
 .lead { grid-column: 1 / -1; width: 100%; height: 1.75rem; overflow: visible; }
@@ -322,7 +323,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .order-line .verdict { margin-left: 0; }
   .trucks { flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
   .plate { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); padding: 0.2rem 0; }
-  .plate div + div, .calls .legend { border-left: 0; }
+  .plate div + div, .before { border-left: 0; }
+  .before { justify-content: start; }
   .calls { display: block; }
   .call { white-space: normal; }
   .call code { overflow-wrap: anywhere; }
