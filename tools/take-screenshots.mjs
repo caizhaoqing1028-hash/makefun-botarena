@@ -9,11 +9,12 @@ const MOST_BYTES = 256 * 1024;
 const FOLDER = fileURLToPath(new URL('../screenshots/', import.meta.url));
 const DUEL = 'seed=943&a=taktik-2&b=marge';
 const SHOTS = [
-  { name: '1-arena', route: `arena?${DUEL}&step=44`, async then(page) { // let it play on into order 15 and stop the clock there
+  { name: '1-arena', route: `arena?${DUEL}&step=44`, ends: 'step=45', async then(page) { // a running duel, its clock stopped once order 15 is open
     await page.click('[data-action="play"]');
     await page.until('location.hash.endsWith("step=45") && document.querySelectorAll(".envelope").length === 0');
+    await page.evaluate('for (let timer = setTimeout(() => {}); timer > 0; timer -= 1) clearTimeout(timer);');
   } },
-  { name: '2-replay', route: `replay?${DUEL}&step=1`, then: (page) => page.click('[data-action="turn"]') },
+  { name: '2-replay', route: `replay?${DUEL}&step=1`, ends: 'step=41', then: (page) => page.click('[data-action="turn"]') },
   { name: '3-leaderboard', route: 'leaderboard' },
   { name: '4-compare', route: 'compare' },
 ];
@@ -36,7 +37,7 @@ const SETTLED = `Promise.all([...document.querySelectorAll('img, image')].map((o
 const server = await serveGame();
 const page = await openChrome(1280, 800);
 try {
-  for (const { name, route, then } of SHOTS) {
+  for (const { name, route, then, ends = '' } of SHOTS) {
     await page.goto('about:blank');
     await page.goto(`${server.url}#/${route}`, 'document.body?.dataset.ready === "yes"');
     await then?.(page);
@@ -44,9 +45,11 @@ try {
     await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
     await page.evaluate(SETTLED);
     const [kind, bytes] = await capture(page);
+    const address = await page.evaluate('location.hash');
+    if (!address.endsWith(ends)) throw new Error(`${name} shows ${address}, not ${ends}`);
     for (const old of readdirSync(FOLDER).filter((file) => file.startsWith(`${name}.`))) rmSync(FOLDER + old);
     writeFileSync(`${FOLDER}${name}.${kind}`, bytes);
-    console.log(`${name}.${kind}  ${(bytes.length / 1024).toFixed(0)} KiB  ${await page.evaluate('location.hash')}`);
+    console.log(`${name}.${kind}  ${(bytes.length / 1024).toFixed(0)} KiB  ${address}`);
   }
 } finally {
   await page.close();
