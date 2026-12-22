@@ -21,7 +21,7 @@ export function openArena(root, app) {
     <div data-part="ruler"></div>
     <div data-part="strip"></div>
     <p class="terms">${RULES.orders} orders of ${RULES.size.join('–')} units, ceilings ${RULES.ceiling.join('–')}, played twice with the seats swapped. Cost is ${RULES.costPerUnit} a unit, capacity starts at ${RULES.capacity} each time.<br>
-      Valid bids are above cost, up to the ceiling and within capacity. The lowest wins, seat ${RULES.tieGoesToSeat} wins ties, no valid bid means no winner.</p>
+      Sealed bids must be above cost, up to the ceiling and within capacity. The lowest wins, seat ${RULES.tieGoesToSeat} wins ties, no valid bid means no winner.</p>
     <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
@@ -78,6 +78,7 @@ export function openArena(root, app) {
     },
     speed: () => { speed = (speed + 1) % SPEEDS.length; root.firstChild.style.setProperty('--speed', SPEEDS[speed]); draw(); },
     replay: () => app.open('replay'),
+    write: () => app.open('developer'),
     export: () => app.exportLog(),
     import: () => app.importLog(),
   };
@@ -164,6 +165,6 @@ function controls(playing, at, log, speed) {
   return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}
     <button class="main" data-action="play">${icon(playing ? 'pause' : 'play')}${playing ? 'Pause' : 'Play'}</button>
     ${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<button data-action="speed" title="Playing speed">Speed ${speed}×</button>
-    <button data-action="replay">Replay and explain</button>
+    <button data-action="replay">Replay and explain</button><button data-action="write">Write a bot</button>
     <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }
