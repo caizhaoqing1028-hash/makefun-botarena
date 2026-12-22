@@ -99,6 +99,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .figure b { display: block; height: 2.7rem; font-size: 2.8rem; line-height: 2.7rem; white-space: nowrap; word-spacing: -0.08em; }
 .figure i { color: var(--quiet); font-style: normal; font-weight: 400; font-size: 0.72em; }
 .figure.long b { font-size: 2.3rem; }
+.board .figure:not(.score) b { color: var(--side); }
 .figure .broken { color: var(--drop); text-decoration: line-through; }
 .score { text-align: right; }
 .envelope { display: block; width: 4rem; height: 2.6rem; fill: #fff6d6; stroke: var(--side); stroke-width: 3; stroke-linejoin: round; }
