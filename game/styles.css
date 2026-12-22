@@ -280,7 +280,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .order-line > * { white-space: normal; }
   .order-line .verdict { margin-left: 0; }
   .trucks { flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
-  .plate { flex-wrap: wrap; justify-content: start; gap: 0.5rem 0.9rem; }
+  .plate { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem 1rem; }
+  .plate div + div { padding-left: 0; border-left: 0; }
   .calls { display: block; }
   .call { white-space: normal; }
   .call code { overflow-wrap: anywhere; }
