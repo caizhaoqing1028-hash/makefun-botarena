@@ -100,8 +100,8 @@ function changesIn(app, { duels, versions }, { duel: chosen }) {
   const outcome = ({ winner }) => (winner === 0 ? 'win' : winner === null ? 'draw' : 'loss');
   const turned = outcome(x) === outcome(y) ? `still a ${outcome(y)}` : `a ${outcome(x)} became a ${outcome(y)}`;
   return html`<h2>${botLabel(rival)}, seed ${seed}: ${plural(changes.length, 'order')} changed, ${turned}</h2>
-    ${changeChart(app, duel, versions)}
-    <p>${changes.length === 0 ? 'Both versions got the same result on every order.' : html`Yellow: ${newIn(older, newer)} Grey: a knock-on, the same choice with other capacity left.`}</p>
+    <div class="waybill">${changeChart(app, duel, versions)}
+      <p>${changes.length === 0 ? 'Both versions got the same result on every order.' : html`Yellow: ${newIn(older, newer)} Grey: a knock-on, the same choice with other capacity left.`}</p></div>
     ${changes.length > 0 && html`<h3 class="in-full">${changes.length === 1 ? 'The changed order' : `All ${changes.length} changed orders`} in full</h3>
     <table class="changes"><thead><tr><th class="name">Order</th><th>Units</th><th>Ceiling</th><th>${botLabel(older)}</th><th>${botLabel(newer)}</th><th>Points</th><th class="name">Why</th><th>Replay it</th></tr></thead>
       <tbody>${changes.map((change) => changeRow(change, versions))}</tbody></table>`}`;

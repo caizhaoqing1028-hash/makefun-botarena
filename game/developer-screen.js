@@ -57,7 +57,7 @@ export function openDeveloper(root, app) {
       const invalid = log.steps.filter((step) => !['valid', 'pass'].includes(step.checks[0]));
       paint(part('result'), html`<p class="outcome"><b>${log.winner === null ? 'Draw' : log.winner === 0 ? `${draft.name} wins` : `${draft.name} loses`} ${log.total.join(' to ')}</b> Seed ${log.seed}, log ${hash}. It won ${plural(mine, 'order')} of 60. <button data-action="watch">Replay this duel</button></p>
         ${invalid.length > 0 && html`<p class="problem">${plural(invalid.length, 'bid')} did not count. The first: ${invalid[0].bids[0]} at order ${invalid[0].order}, playing ${invalid[0].playing} (${explainCheck(invalid[0])}).</p>`}
-        ${orderStrip(log, -1)}`);
+        <div class="waybill">${orderStrip(log, -1)}</div>`);
     } catch (error) {
       number(error.line);
       paint(part('result'), html`<p class="problem">${error.line ? `Line ${error.line}: ` : ''}${error.message}</p>`);

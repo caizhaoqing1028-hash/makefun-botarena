@@ -11,7 +11,7 @@ export function openReplay(root, app) {
     <div class="headline" data-part="headline"></div>
     <div data-part="ruler"></div>
     <div class="reasons" data-part="reasons"></div>
-    <div data-part="strip"></div>
+    <div class="waybill" data-part="strip"></div>
     <div class="controls" data-part="controls"></div>
     <div data-part="import"></div>
   </section>`);
