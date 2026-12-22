@@ -11,13 +11,14 @@ see which single bid would have turned it, and find every order that a new versi
 
 ## Open it
 
-The page is plain files in `game/`: no build step, no packages, no network. Any static web server will do. With Node 22 or later:
+Double-click `game/index.html`. There is no build step, there are no packages, and the page asks no other computer for anything.
+Any static web server will do as well, for instance the one in this repository, with Node 22 or later:
 
 ```
 node tools/serve.mjs
 ```
 
-Then open the address it prints. A link holds the seed, both bots and the order, so it opens the same moment of the same duel again:
+A link holds the seed, both bots and the order, so it opens the same moment of the same duel again:
 `#/replay?seed=943&a=taktik-2&b=marge&step=41`.
 
 | Screen | What it is for |
@@ -67,6 +68,8 @@ for luck, call `random()`, which repeats with the seed.
 Typed code runs in a worker without network, clock or `Math.random`, is stopped after three seconds, and its mistakes are reported with their line.
 
 **In the code:** add an entry to `BUILT_IN_BOTS` in [`game/built-in-bots.js`](game/built-in-bots.js) with an `id`, `name`, `version`, a line `about` it, and `bid`. It joins the leaderboard and every menu.
+Then run `node tools/join-for-double-click.mjs`: Chrome loads no modules from a double-clicked page, so that case uses one joined copy of them,
+and a test fails when the copy is out of date.
 
 ## Duel logs
 

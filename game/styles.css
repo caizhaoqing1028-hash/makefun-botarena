@@ -101,7 +101,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .b .hold { flex-direction: row-reverse; }
 .cargo { width: 18rem; }
 .cargo .place { fill: none; stroke: #55665f; stroke-width: 1.2; }
-.cargo .fresh { fill: none; stroke: #ffc400; stroke-width: 3; }
+.cargo .fresh rect { fill: none; stroke: #ffc400; stroke-width: 3; }
 .hold .figure { padding: 0 0.3rem; color: #fff; }
 .hold .figure span { color: #c4d0cb; font-size: 1rem; }
 .hold .figure b { height: 2rem; font-size: 2.2rem; line-height: 2rem; }
@@ -283,7 +283,15 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .headline h1, .headline p, .compare h1, .league h1 { font-size: 2.2rem; line-height: 1.15; }
 }
 @media (max-width: 520px) { .truck { zoom: 0.7; } }
+/* What an order changes moves into place: the bids, the points earned, the crates. Faster when the duel plays faster. */
 @media (prefers-reduced-motion: no-preference) {
-  .flag .cloth, .flag text { animation: unfurl 0.18s ease-out; }
-  @keyframes unfurl { from { opacity: 0; } }
+  .arena { --speed: 1; }
+  .flag .cloth, .flag text { animation: appear 0.18s ease-out; }
+  .arena .block { animation: appear calc(0.12s / var(--speed)) calc(0.03s * var(--n) / var(--speed)) ease-out backwards; }
+  .arena .sum { animation: appear calc(0.15s / var(--speed)) calc(0.2s / var(--speed)) ease-out backwards; }
+  .arena .fresh { animation: land calc(0.22s / var(--speed)) calc((0.25s + 0.07s * var(--n)) / var(--speed)) ease-in backwards; }
+  .arena .won > img { animation: load calc(0.3s / var(--speed)) calc(0.45s / var(--speed)) ease-out; }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes land { from { opacity: 0; transform: translateY(-14px); } }
+  @keyframes load { 40% { transform: translateY(0.18rem); } }
 }

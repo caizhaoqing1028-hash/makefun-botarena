@@ -76,7 +76,7 @@ export function openArena(root, app) {
       }
       draw();
     },
-    speed: () => { speed = (speed + 1) % SPEEDS.length; draw(); },
+    speed: () => { speed = (speed + 1) % SPEEDS.length; root.firstChild.style.setProperty('--speed', SPEEDS[speed]); draw(); },
     replay: () => app.open('replay'),
     export: () => app.exportLog(),
     import: () => app.importLog(),

@@ -1,6 +1,6 @@
 // Small pieces every screen shares: safe HTML templates, the crates in a truck, the order strip, icons.
 import { RULES } from './sealed-bid-rules.js';
-import { botById, botLabel } from './built-in-bots.js';
+import { botLabel } from './built-in-bots.js';
 
 const SAFE = Symbol('markup');
 const escapeText = (text) => String(text).replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
@@ -25,8 +25,9 @@ export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 export const sideName = (log, side) => botLabel(log.bots[side]);
 export const SIDE = ['a', 'b'];
 
-/** A bot's face. Every bot somebody typed in shares one: a carton with a face drawn on it. */
-export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${botById(id) ? id : 'mine'}.webp" alt="">`;
+const FACES = ['sprint', 'marge', 'falke', 'taktik-1', 'taktik-2', 'zufall'];
+/** A bot's face. One without a picture, such as every bot somebody typed in, is a carton with a face drawn on it. */
+export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${FACES.includes(id) ? id : 'mine'}.webp" alt="">`;
 
 const COLUMNS = RULES.capacity / 2;
 const CARTON = 24;
@@ -41,7 +42,9 @@ export function cargo(before, after, cabOnRight) {
     const x = (cabOnRight ? COLUMNS - 1 - column : column) * CARTON;
     const y = index % 2 === 0 ? CARTON : 0;
     if (index >= RULES.capacity - after) return html`<rect class="place" x="${x + 2}" y="${y + 6}" width="${CARTON - 4}" height="${CARTON - 4}" rx="2"/>`;
-    return html`<image href="art/carton.webp" x="${x - 2}" y="${y - 2}" width="28" height="30"/>${index >= RULES.capacity - before && html`<rect class="fresh" x="${x + 1.5}" y="${y + 4.5}" width="${CARTON - 3}" height="${CARTON - 3}" rx="2"/>`}`;
+    const crate = html`<image href="art/carton.webp" x="${x - 2}" y="${y - 2}" width="28" height="30"/>`;
+    const loaded = RULES.capacity - before;
+    return index < loaded ? crate : html`<g class="fresh" style="--n:${index - loaded}">${crate}<rect x="${x + 1.5}" y="${y + 4.5}" width="${CARTON - 3}" height="${CARTON - 3}" rx="2"/></g>`;
   });
   return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${2 * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
 }

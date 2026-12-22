@@ -24,7 +24,7 @@ function widthOf(text, size) {
   return pen.measureText(text).width;
 }
 
-const picture = (name, x, y, width, height) => html`<image href="art/${name}.webp" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
+const picture = (name, x, y, width, height, n = 0) => html`<image class="${name}" style="--n:${n}" href="art/${name}.webp" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
 
 /** Draw one order. `sealed` hides the bids; `ghost` is { side, bid, text } for a bid that was not made. */
 export function priceRuler(log, step, { sealed = false, ghost = null, large = false } = {}) {
@@ -75,7 +75,7 @@ function numbers(cost, ceiling, look, top, crossed) {
 function profitBlocks(step, cost, look, top) {
   const long = `${step.bids[step.winner]} − ${cost} = ${step.profit}`;
   const sum = widthOf(long, look.sum) + 24 < step.profit * POINT ? long : `+${step.profit}`;
-  return html`${Array.from({ length: step.profit }, (_, n) => picture('block', at(cost + n) - 2, top - 87, 44, 90))}
+  return html`${Array.from({ length: step.profit }, (_, n) => picture('block', at(cost + n) - 2, top - 87, 44, 90, n))}
     <text class="sum" x="${at(cost + step.profit / 2)}" y="${top - CRATE / 2 + look.sum * 0.35}" font-size="${look.sum}" text-anchor="middle">${sum}</text>`;
 }
 
