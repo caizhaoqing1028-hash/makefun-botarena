@@ -67,10 +67,10 @@ function verdict({ versions: [older, newer], x, y }) {
   return `Same opponents and seeds: ${before} wins ${x.wins}, ${after} wins ${y.points > x.points ? '' : 'only '}${y.wins}`;
 }
 
-function noteFor({ versions: [older, newer], changed }) {
+function noteFor({ versions: [older, newer], changed, x, y }) {
   if (changed.length === 0) return 'The same rivals, seeds and orders, and every order ended the same.';
   const chosen = changed.filter((change) => change.cause === 'direct').length;
-  return `${plural(changed.length, 'order')} ended differently: ${chosen} by ${shortName(newer, older)}'s own choice, ${changed.length - chosen} as a knock-on.`;
+  return html`Average ${x.average.toFixed(0)} ${icon('to')} ${y.average.toFixed(0)}. ${plural(changed.length, 'order')} changed: ${chosen} by ${shortName(newer, older)}'s choice, ${changed.length - chosen} as a knock-on.`;
 }
 
 /** What the newer version does otherwise, where that is known: the built-in ones say it, a typed one is asked nothing. */

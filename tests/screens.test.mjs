@@ -121,6 +121,8 @@ test('the score sheets are the engine\'s, filled where the duel was won, and the
   const cells = await page.evaluate('[...document.querySelectorAll(".seeds button")].map((seed) => [...seed.querySelectorAll("b")].map((cell) => [Number(cell.textContent), cell.className]))');
   assert.deepEqual(cells, duels.map(({ x, y }) => [x, y].map(({ total, winner }) => [total[0], { 0: 'won', null: 'drawn' }[winner] ?? ''])));
   assert.deepEqual(await all('.wins'), ['Wins 2 4', 'Wins 0 4', 'Wins 1 2']);
+  const mean = (version) => (duels.reduce((sum, duel) => sum + duel[version].total[0], 0) / duels.length).toFixed(0);
+  assert.equal(await text('.compare [data-part="head"] p'), `Average ${mean('x')} ${mean('y')}. 363 orders changed: 165 by v2's choice, 198 as a knock-on.`);
   for (let duel = 0; duel < duels.length; duel += 1) {
     await page.click(`[data-pick="${duel}"]`);
     const [before, lost, won, after] = (await text('.sum')).match(/\d+/g).map(Number);
