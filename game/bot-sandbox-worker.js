@@ -32,7 +32,7 @@ async function load({ id, name, version, source }) {
     name,
     version,
     bid(view, random) {
-      const where = `the order with ${view.size} units, ceiling ${view.ceiling} and ${view.ordersLeft} orders left`;
+      const where = `the order of size ${view.size}, ceiling ${view.ceiling}, with ${view.ordersLeft} still to come`;
       tell({ asking: where }); // so that a loop that never ends can still be named
       try {
         return bid(view, random);

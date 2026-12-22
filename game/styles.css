@@ -239,9 +239,10 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .changes button { min-height: 2.1rem; padding: 0 0.6rem; }
 
 /* Developer */
-.developer { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 2rem; }
-.developer h1 { font-size: 2.4rem; }
-.developer h2 { margin: 0.9rem 0 0.3rem; font-size: 1.5rem; }
+.developer { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0.7rem 2rem; }
+.developer h1 { font-size: 2.4rem; line-height: 1.2; }
+.developer h1 img { width: 3.2rem; margin: -0.4rem 0.5rem 0 0; vertical-align: -0.55rem; }
+.developer h2 { margin: 0.7rem 0 0.2rem; font-size: 1.5rem; }
 .manual h2:first-child { margin-top: 0; }
 .code { position: relative; display: grid; grid-template-columns: 3rem 1fr; height: 24rem; margin: 0.7rem 0; overflow: hidden; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); font: 1.08rem/1.65 "Cascadia Code", Consolas, monospace; }
 .code ol { padding: 0.6rem 0; list-style: none; counter-reset: line; color: var(--quiet); text-align: right; }
@@ -252,15 +253,17 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .settings label { display: flex; align-items: center; gap: 0.45rem; }
 .settings input { width: 9.5rem; }
 .settings input, .settings select { height: 2.5rem; padding: 0 0.5rem; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); font-weight: 400; }
-.manual dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; }
+.manual dl { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 1rem; }
 .manual dt { font: 700 1.15rem/1.5 "Cascadia Code", Consolas, monospace; }
 .versions { list-style: none; }
 .versions li { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
 .versions b { margin-right: auto; }
-.manual p { margin: 0.4rem 0; }
+.manual p { margin: 0.3rem 0; }
 .transport { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-[data-part="result"] { display: grid; justify-items: start; gap: 0.7rem; margin-top: 1rem; }
-.outcome b { display: block; font-size: 2.4rem; line-height: 1.2; }
+.result { display: grid; gap: 0.35rem; grid-column: 1 / -1; min-height: 7.6rem; }
+.outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+.outcome b { font-size: 2rem; line-height: 1.2; }
+.outcome button { margin-left: auto; }
 
 @media (max-width: 760px) {
   :root { font-size: 13px; }

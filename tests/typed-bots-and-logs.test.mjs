@@ -28,7 +28,10 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
   assert.equal(await run(bot('  return typeof fetch + typeof postMessage;'), 'undefinedundefined'), 0);
   assert.equal(await run(bot('  return view.ceiling + 1;'), 'over the ceiling of'), 0);
   assert.equal(await run(bot('  return Math.floor(view.size * 3 + 1 + random() * 3);'), 'of 60'), 0);
-  assert.equal(await run(bot('  while (true) {}'), 'was stopped after 3 seconds. It never answered the order with'), 0);
+  await page.click('.result .cell[data-step="33"]');
+  assert.match(await text('.headline h1'), /^Order 4, playing 2/, 'every order of the result opens in the replay');
+  await open('developer');
+  assert.equal(await run(bot('  while (true) {}'), 'was stopped after 3 seconds. It never answered the order of size'), 0);
   await page.click('[data-action="export"]'); // the page is still alive
 });
 
