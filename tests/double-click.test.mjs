@@ -35,5 +35,6 @@ test('opened by double-click, typed bots run in their sandbox and can be compare
   await shows('[data-part="result"]', 'Line 1: TypeError');
   for (const extra of [2, 4]) await save(`export default ({ size, ceiling, capacity }) => (size > capacity || size * 3 + ${extra} > ceiling ? null : size * 3 + ${extra});`);
   await page.click('[data-action="compare"]');
-  await shows('.compare h1', 'My bot v2');
+  await shows('.compare h1', 'Same 15 duels: My bot v1 wins');
+  await shows('.compare h1', ', v2 wins');
 });

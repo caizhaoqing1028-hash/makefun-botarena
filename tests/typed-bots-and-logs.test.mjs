@@ -39,7 +39,8 @@ test('two saved versions can be compared, and a log of a typed bot comes back wh
   await open('developer');
   for (const share of ['0.4', '0.6']) await save(`export default ({ size, ceiling, capacity }) => (size > capacity ? null : Math.round(size * 3 + (ceiling - size * 3) * ${share}));`);
   await page.click('[data-action="compare"]');
-  await shows('.compare h1', 'My bot v2');
+  await shows('.compare h1', 'Same 15 duels: My bot v1 wins');
+  await shows('.compare h1', ', v2 wins');
   await page.click('.change');
   await page.until('location.hash.includes("a=mine") && document.querySelector(".headline") !== null');
   const own = await hash();

@@ -61,14 +61,15 @@ function clearest(duels) {
 const shortName = (bot, other) => (bot.name === other.name ? `v${bot.version}` : botLabel(bot));
 
 function verdict({ versions: [older, newer], duels, x, y }) {
-  if (x.points === y.points) return `${botLabel(older)} and ${shortName(newer, older)} take ${x.points} points each`;
-  if (y.points > x.points) return `${botLabel(newer)} wins ${y.wins} of ${duels.length} duels, ${shortName(older, newer)} won ${x.wins}`;
-  return `${botLabel(newer)} wins only ${y.wins} of ${duels.length} duels, ${shortName(older, newer)} won ${x.wins}`;
+  const same = `Same ${plural(duels.length, 'duel')}:`;
+  if (x.points === y.points) return `${same} ${botLabel(older)} and ${shortName(newer, older)} take ${x.points} points each`;
+  return `${same} ${botLabel(older)} wins ${x.wins}, ${shortName(newer, older)} wins ${y.points > x.points ? '' : 'only '}${y.wins}`;
 }
 
 function noteFor({ versions: [older, newer], changed }) {
   const known = older.name === newer.name && older.version === newer.version - 1 ? VERSION_NOTES[newer.id] : null;
-  return `${known ?? 'Both met the same rivals on the same seeds and orders.'} ${plural(changed.length, 'order')} ended differently.`;
+  if (changed.length === 0) return 'The same rivals, seeds and orders, and every order ended the same.';
+  return `${plural(changed.length, 'order')} ended differently: ${known ?? 'the rivals and the seeds were the same.'}`;
 }
 
 const botMenu = (app, name, label, value) => html`<label><span class="hidden">${label}</span><select name="${name}">${app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === value ? html` selected` : ''}>${bot.label}</option>`)}</select></label>`;

@@ -9,6 +9,18 @@ const SEALED_MS = 420;
 const OPEN_MS = 1150;
 const SPEEDS = [1, 3, 10];
 
+/** The rules, read off the engine's own numbers. The bid's limits stand on the trucks, beside the bids. */
+const RULE_PLATE = [
+  [`${RULES.orders} orders`, 'twice, seats swapped'],
+  [`${RULES.size.join('–')} units`, 'an order needs'],
+  [`${RULES.ceiling.join('–')} points`, 'is its ceiling'],
+  [`${RULES.costPerUnit} a unit`, 'is the cost'],
+  [`${RULES.capacity} units`, 'capacity each time'],
+  ['Lowest', 'valid sealed bid wins'],
+  [`Seat ${RULES.tieGoesToSeat}`, 'wins equal bids'],
+  ['Nobody', 'if no bid is valid'],
+];
+
 /** Show the duel in `root`. Returns what the app needs to redraw it, stop it and steer it from the keyboard. */
 export function openArena(root, app) {
   let timer = null;
@@ -20,8 +32,7 @@ export function openArena(root, app) {
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
     <div data-part="strip"></div>
-    <p class="terms">${RULES.orders} orders of ${RULES.size.join('–')} units, ceilings ${RULES.ceiling.join('–')}, played twice with the seats swapped. Cost is ${RULES.costPerUnit} a unit, capacity starts at ${RULES.capacity} each time.<br>
-      Sealed bids must be above cost, up to the ceiling and within capacity. The lowest wins, seat ${RULES.tieGoesToSeat} wins ties, no valid bid means no winner.</p>
+    <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     <div class="calls"><div data-part="calls"></div><p class="legend">Number: units the order needs<br>Colour: who won it, grey: nobody</p></div>
     <div class="controls" data-part="controls"></div>
   </section>`);

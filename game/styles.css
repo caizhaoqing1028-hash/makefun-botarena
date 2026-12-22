@@ -71,7 +71,10 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .order-line h1 { font-size: 1.85rem; line-height: 1.2; }
 .order-line p { font-size: 1.5rem; }
 .order-line .verdict { margin-left: auto; color: var(--side, var(--ink)); font-size: 1.85rem; line-height: 1.2; font-weight: 700; }
-.terms { font-size: 1.15rem; line-height: 1.22; color: var(--quiet); }
+.plate { display: flex; justify-content: space-between; line-height: 1.12; }
+.plate div + div { padding-left: 0.8rem; border-left: 0.12rem solid #a7b4af; }
+.plate dt { font-size: 1.45rem; font-weight: 700; }
+.plate dd { color: var(--quiet); font-size: 1.08rem; white-space: nowrap; }
 .trucks { position: relative; display: flex; justify-content: space-between; }
 .trucks::before { content: ''; position: absolute; left: 50%; bottom: -0.45rem; width: 100vw; height: 2.35rem; margin-left: -50vw; background: linear-gradient(#8d9a95 0.12rem, #b7c2bd 0 0.34rem, #a7b4af 0); } /* the road */
 .truck { position: relative; width: 36.75rem; height: 13.4rem; }
@@ -277,6 +280,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .order-line > * { white-space: normal; }
   .order-line .verdict { margin-left: 0; }
   .trucks { flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .plate { flex-wrap: wrap; justify-content: start; gap: 0.5rem 0.9rem; }
   .calls { display: block; }
   .call { white-space: normal; }
   .call code { overflow-wrap: anywhere; }
