@@ -33,8 +33,9 @@ button.main:hover { background: #33443e; }
 select { padding: 0; border: 0; background: none; font-weight: 700; cursor: pointer; field-sizing: content; }
 option { color: var(--ink); font-size: 1.2rem; font-weight: 400; }
 .icon { width: 1.3rem; height: 1.3rem; vertical-align: -0.22rem; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
-.icon.to, .icon.tick { width: 0.8em; height: 0.8em; vertical-align: -0.06em; fill: none; stroke-width: 2.6; }
+.icon.to, .icon.tick, .icon.cross { width: 0.8em; height: 0.8em; vertical-align: -0.06em; fill: none; stroke-width: 2.6; }
 .icon.tick { stroke: var(--gain); stroke-width: 4.5; }
+.icon.cross { stroke: var(--drop); stroke-width: 4.5; }
 .main .icon { margin-right: 0.4rem; }
 .a { --side: var(--a); --tint: #dbe5ff; }
 .b { --side: var(--b); --tint: #ffe1d6; }
@@ -85,15 +86,16 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .truck .seat b { font-size: 1.9rem; }
 .truck.a .seat { left: 2.1rem; }
 .truck.b .seat { right: 2.1rem; }
-.board { display: grid; grid-template: 2.45rem auto / 1fr auto; align-items: start; top: 1.4rem; width: 28.1rem; height: 6rem; padding: 0.1rem 0.8rem 0; }
+.board { display: grid; grid-template: 2.45rem auto / minmax(0, 1fr) auto; align-items: start; top: 1.4rem; width: 28.1rem; height: 6rem; padding: 0.1rem 0.8rem 0; }
 .a .board, .a .hold { left: 8.35rem; }
 .b .board, .b .hold { right: 8.35rem; }
 .driver select { max-width: 100%; margin-left: -0.3rem; color: var(--side); font-size: 2.2rem; line-height: 1.1; }
 .how { place-self: center end; font-weight: 600; white-space: nowrap; }
 .won .how { color: var(--side); }
-.figure span { display: block; color: var(--quiet); font-size: 1.1rem; line-height: 1; }
+.figure span { display: block; white-space: nowrap; color: var(--quiet); font-size: 1.1rem; line-height: 1; }
 .figure b { display: block; height: 2.7rem; font-size: 2.8rem; line-height: 2.7rem; white-space: nowrap; word-spacing: -0.08em; }
 .figure i { color: var(--quiet); font-style: normal; font-weight: 400; font-size: 0.72em; }
+.figure.long b { font-size: 2.3rem; }
 .figure .broken { color: var(--drop); text-decoration: line-through; }
 .score { text-align: right; }
 .envelope { display: block; width: 4rem; height: 2.6rem; fill: #fff6d6; stroke: var(--side); stroke-width: 3; stroke-linejoin: round; }
@@ -175,8 +177,8 @@ th, td { padding: 0 0.6rem; text-align: right; }
 thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .name { text-align: left; }
 .league h1, .compare h1 { font-size: 3.5rem; line-height: 1.12; }
-.league [data-part="head"] p { font-size: 1.7rem; }
-.league thead th { padding-bottom: 0.1rem; font-size: 1.6rem; line-height: 1.1; }
+.league [data-part="head"] p, .compare [data-part="head"] p { font-size: 2rem; line-height: 1.25; }
+.league thead th { padding-bottom: 0.1rem; font-size: 2.1rem; line-height: 1.1; }
 .league thead .group { padding: 0; font-size: 1.25rem; text-align: center; }
 .league tbody tr { border-top: 0.16rem solid var(--ink); background: var(--paper); }
 .league tbody td, .league tbody th { height: 4.7rem; white-space: nowrap; font-size: 2.6rem; font-weight: 700; }

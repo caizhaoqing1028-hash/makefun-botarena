@@ -128,7 +128,7 @@ function truck(app, log, step, side, sealed) {
     <div class="board">
       <label class="driver"><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p class="how">${sealed ? 'Has answered' : outcome(step, side)}</p>
       ${bidFigure(step, side, sealed)}
-      <div class="figure score"><span>Score</span><b>${won ? html`${before} <i>+</i> ${step.profit} <i>=</i> ${total}` : before}</b></div>
+      <div class="figure score${won && `${before}${step.profit}`.length > 4 ? ' long' : ''}"><span>Score</span><b>${won ? html`${before} <i>+</i> ${step.profit} <i>=</i> ${total}` : before}</b></div>
     </div>
     <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${won ? html`${left} <i>−</i> ${step.size} <i>=</i> ${after}` : after}</b></p></div>
   </div>`;
@@ -139,7 +139,7 @@ function bidFigure(step, side, sealed) {
   const bid = step.bids[side];
   if (sealed || bid === null) return html`<div class="figure"><span>Sealed bid</span><b>${sealed ? envelope() : 'Pass'}</b></div>`;
   const broken = (check) => (step.checks[side] === check ? html` class="broken"` : '');
-  return html`<div class="figure"><span>Cost &lt; bid ≤ ceiling</span><b><i${broken('not-above-cost')}>${costOf(step.size)} &lt;</i> ${bid} <i${broken('over-ceiling')}>≤ ${step.ceiling}</i></b></div>`;
+  return html`<div class="figure"><span>${step.checks[side] === 'valid' ? html`${icon('tick')} Valid: cost` : html`${icon('cross')} Cost`} &lt; bid ≤ ceiling</span><b><i${broken('not-above-cost')}>${costOf(step.size)} &lt;</i> ${bid} <i${broken('over-ceiling')}>≤ ${step.ceiling}</i></b></div>`;
 }
 
 /** The very call the engine made: a bot sees this and nothing else. */

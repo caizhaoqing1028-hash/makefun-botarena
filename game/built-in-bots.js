@@ -52,7 +52,7 @@ export const BUILT_IN_BOTS = [
 
 /** What a newer version changed, in the words the comparison screen shows. */
 export const VERSION_NOTES = {
-  'taktik-2': 'v2 passes on orders that pay too little per unit while its capacity is scarce. The bid itself is the same.',
+  'taktik-2': 'v2 skips poorly paid orders while capacity is short.',
 };
 
 export const botById = (id) => BUILT_IN_BOTS.find((bot) => bot.id === id);

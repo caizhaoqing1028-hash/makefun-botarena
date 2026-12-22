@@ -18,7 +18,7 @@ function join(entry) {
   const add = (name) => {
     if (done.has(name)) return;
     done.add(name);
-    const source = readFileSync(new URL(`${name}.js`, GAME), 'utf8');
+    const source = readFileSync(new URL(`${name}.js`, GAME), 'utf8').replaceAll('\r\n', '\n');
     for (const [, , needed] of source.matchAll(IMPORT)) add(needed);
     const given = [...source.matchAll(EXPORT)].map(([, one]) => one);
     const body = source.replace(IMPORT, (_, names, from) => (names ? `const { ${names} } = ${variable(from)};` : '')).replace(EXPORT, '');

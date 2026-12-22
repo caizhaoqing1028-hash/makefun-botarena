@@ -21,12 +21,12 @@ export function openLeaderboard(root, app) {
     }
     const pairs = (rows.length * (rows.length - 1)) / 2;
     const [top] = rows;
-    paint(part('head'), html`<h1>${headline(rows)}</h1><p>${pairs} pairs × ${plural(seeds.length, 'seed')}, both seat orders each. 3 points a win, 1 a draw: ${top.wins} × 3 + ${top.draws} = ${top.points}.</p>`);
+    paint(part('head'), html`<h1>${headline(rows)}</h1><p>${pairs} pairs × ${plural(seeds.length, 'seed')}, both seat orders. A win is 3 points, a draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points}</p>`);
     paint(part('table'), html`<table><thead><tr><td colspan="7"></td><th class="group" colspan="${rows.length}" scope="colgroup">Duels won–lost against</th></tr>
-      <tr><th></th><th class="name">Bot</th><th>Won</th><th>Drawn</th><th>Lost</th><th>Points</th><th>Average</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}</tr></thead>
+      <tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th>Points</th><th title="Mean score of a duel">Average</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}</tr></thead>
       <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td>${row.average.toFixed(1)}</td>
         ${rows.map(({ bot }) => meeting(row, bot))}</tr>`)}</tbody></table>`);
-    paint(part('foot'), html`<p>Average is the mean score of a duel. Press a coloured square to watch the first duel of that pair.
+    paint(part('foot'), html`<p>W, D, L: duels won, drawn and lost. Average: the mean score of a duel. Press a coloured square to watch the first duel of that pair.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
       <h2>How they bid</h2><dl class="bots">${BUILT_IN_BOTS.map((bot) => html`<dt>${portrait(bot)}${botLabel(bot)}</dt><dd>${bot.about}</dd>`)}</dl>`);
   }
