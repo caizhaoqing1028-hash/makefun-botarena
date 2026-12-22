@@ -157,14 +157,17 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .headline h1, .headline p { min-height: 3.6rem; font-size: min(3.2rem, calc(158rem / var(--long))); line-height: 3.6rem; font-weight: 700; }
 .headline p { color: var(--side); }
 .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.reason { display: grid; grid-template-columns: 9.2rem 1fr auto; align-items: center; padding: 0.4rem 1rem 0.3rem 0; border-radius: 0.5rem; background: var(--paper); overflow: hidden; }
+.reason { display: grid; grid-template-columns: 9.9rem 1fr auto; align-items: center; padding: 0.4rem 1rem 0.3rem 0; border-radius: 0.5rem; background: var(--paper); overflow: hidden; }
 .reason.won { background: var(--tint); }
-.reason .seat { display: flex; align-items: flex-end; align-self: stretch; grid-row: 1 / 3; margin: -0.4rem 0.9rem -0.3rem 0; background: var(--side); color: #fff; font-size: 1.15rem; line-height: 1.2; }
-.reason .portrait { flex: none; width: 5.2rem; margin: 0 -0.3rem 0 -0.1rem; }
+.reason .seat { display: flex; align-items: flex-end; align-self: stretch; grid-row: 1 / 4; margin: -0.4rem 0.9rem -0.3rem 0; background: var(--side); color: #fff; font-size: 1.15rem; line-height: 1.2; }
+.reason .portrait { flex: none; width: 5.6rem; margin: 0 -0.3rem 0 -0.1rem; }
 .reason .seat span { align-self: center; flex: 1; text-align: center; }
 .reason .seat b { display: block; font-size: 2.7rem; line-height: 1; }
 .reason h2 { color: var(--side); font-size: 1.6rem; line-height: 1.3; }
-.reason > p:not(.seat, .try) { grid-column: 2 / -1; min-height: 3.1rem; font-size: 1.15rem; }
+.reason .figures { display: flex; gap: 2.2rem; grid-column: 2 / -1; }
+.reason .figure b { height: 2.2rem; font-size: 2.3rem; line-height: 2.2rem; }
+.reason .figure i { color: inherit; font-size: 0.85em; font-weight: 600; }
+.reason .because { grid-column: 2 / -1; min-height: 3rem; font-size: 1.15rem; line-height: 1.3; }
 .reason .try { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 0.35rem; }
 .try span { color: var(--quiet); }
 .try button { min-height: 2rem; width: 2.3rem; padding: 0; font-size: 1.5rem; line-height: 1; }

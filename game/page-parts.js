@@ -25,6 +25,13 @@ export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 export const sideName = (log, side) => botLabel(log.bots[side]);
 export const SIDE = ['a', 'b'];
 
+/** A side's capacity and its score at an order: the number, or the sum that changed it when it `won`. */
+export const capacitySum = (step, side, won) => (won ? html`${step.capacityBefore[side]} <i>−</i> ${step.size} <i>=</i> ${step.capacityAfter[side]}` : step.capacityBefore[side]);
+export const scoreSum = (step, side, won) => {
+  const before = step.totalAfter[side] - (step.winner === side ? step.profit : 0);
+  return won ? html`${before} <i>+</i> ${step.profit} <i>=</i> ${step.totalAfter[side]}` : before;
+};
+
 const FACES = ['sprint', 'marge', 'falke', 'taktik-1', 'taktik-2', 'zufall'];
 /** A bot's face. One without a picture, such as every bot somebody typed in, is a carton with a face drawn on it. */
 export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${FACES.includes(id) ? id : 'mine'}.webp" alt="">`;

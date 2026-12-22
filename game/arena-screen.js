@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { viewFromLog } from './bot-interface.js';
 import { botById } from './built-in-bots.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { cargo, html, icon, orderStrip, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
+import { capacitySum, cargo, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -131,8 +131,7 @@ function truck(app, log, step, side, sealed) {
   const won = !sealed && step.winner === side;
   const left = step.capacityBefore[side];
   const after = sealed ? left : step.capacityAfter[side];
-  const total = step.totalAfter[side];
-  const before = total - (step.winner === side ? step.profit : 0);
+  const long = won && `${step.totalAfter[side] - step.profit}${step.profit}`.length > 4;
   const choices = app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === log.bots[side].id ? html` selected` : ''}>${bot.label}</option>`);
   return html`<div class="truck ${SIDE[side]}${won ? ' won' : ''}">
     <img src="art/truck-${SIDE[side]}.webp" alt=""><span class="window">${portrait(log.bots[side])}</span>
@@ -140,9 +139,9 @@ function truck(app, log, step, side, sealed) {
     <div class="board">
       <label class="driver"><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p class="how">${sealed ? 'Has answered' : outcome(step, side)}</p>
       ${bidFigure(step, side, sealed)}
-      <div class="figure score${won && `${before}${step.profit}`.length > 4 ? ' long' : ''}"><span>Score</span><b>${won ? html`${before} <i>+</i> ${step.profit} <i>=</i> ${total}` : before}</b></div>
+      <div class="figure score${long ? ' long' : ''}"><span>Score</span><b>${scoreSum(step, side, won)}</b></div>
     </div>
-    <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${won ? html`${left} <i>−</i> ${step.size} <i>=</i> ${after}` : after}</b></p></div>
+    <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${capacitySum(step, side, won)}</b></p></div>
   </div>`;
 }
 

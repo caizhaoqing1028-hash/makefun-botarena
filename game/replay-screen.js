@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './sealed-bid-rules.js';
 import { playOutChange, winningBid } from './why-lost.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
 import { botById } from './built-in-bots.js';
-import { html, icon, orderStrip, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
+import { capacitySum, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
@@ -112,25 +112,27 @@ function reason(duel, at, side, trial) {
   const now = trial?.bid ?? bid ?? needed.bid ?? range?.lowest;
   const canTry = live && range !== null && step.size <= step.capacityBefore[side];
   return html`<article class="reason ${SIDE[side]}${won ? ' won' : ''}">
-    <p class="seat">${portrait(log.bots[side])}<span>${bid === null ? 'Pass' : html`Bid<b>${bid}</b>`}</span></p><h2>${sideName(log, side)}${won ? ' won it' : ''}</h2><p>${won ? gained(log, step, side, needed) : missed(log, step, side, needed, instead)}</p>
+    <p class="seat">${portrait(log.bots[side])}<span>${bid === null ? 'Pass' : html`Bid<b>${bid}</b>`}</span></p><h2>${sideName(log, side)}${won ? ' won it' : ''}</h2>
+    <div class="figures"><p class="figure"><span>Capacity left</span><b>${capacitySum(step, side, won)}</b></p><p class="figure"><span>Score</span><b>${scoreSum(step, side, won)}</b></p></div>
+    <p class="because">${won ? gained(step, side, needed) : missed(step, side, needed, instead)}</p>
     ${canTry && html`<p class="try"><span>Try another bid</span><button data-action="try" data-side="${side}" data-bid="${now - 1}"${now <= range.lowest ? html` disabled` : ''} aria-label="One point less">−</button><button data-action="try" data-side="${side}" data-bid="${now + 1}"${now >= range.highest ? html` disabled` : ''} aria-label="One point more">+</button></p>`}
   </article>`;
 }
 
-function gained(log, step, side, needed) {
+function gained(step, side, needed) {
   const spare = needed.bid - step.bids[side];
   const how = { tie: `Equal bids go to seat ${RULES.tieGoesToSeat}, its seat.`, 'only-valid': 'The only valid bid.', lowest: 'The lowest valid bid.' }[step.decidedBy];
-  const sums = `Capacity ${step.capacityBefore[side]} − ${step.size} = ${step.capacityAfter[side]}, score ${step.totalAfter[side] - step.profit} + ${step.profit} = ${step.totalAfter[side]}.`;
-  return `${how} ${sums} ${spare > 0 ? `${needed.bid} would have won too.` : 'One point more would have lost it.'}`;
+  return `${how} ${spare > 0 ? `${needed.bid} would have won too.` : 'One point more would have lost it.'}`;
 }
 
-function missed(log, step, side, needed, instead) {
-  const kept = `Capacity stays ${step.capacityBefore[side]}, score ${step.totalAfter[side]}.`;
-  if (needed.bid === undefined || instead === null) return kept;
+function missed(step, side, needed, instead) {
+  const cost = costOf(step.size);
+  if (needed.blocked) return { 'no-capacity': `The order needs ${plural(step.size, 'unit')}.`, 'no-room': `No bid fits: the cost is ${cost}, the ceiling ${step.ceiling}.`, 'too-low': `Winning took ${cost} or less, and a bid must be above the cost of ${cost}.` }[needed.blocked];
+  if (instead === null) return `${needed.bid} would have won it.`;
   const seat = step.seats.indexOf(side) + 1;
   const rivalValid = step.checks[1 - side] === 'valid';
   const because = !rivalValid ? '' : seat === RULES.tieGoesToSeat ? `From seat ${seat} an equal bid is enough.` : `From seat ${seat} it has to bid lower, not equal.`;
-  return `${kept} ${because} ${needed.bid} would earn ${signed(instead.profit)} and leave ${plural(instead.capacityAfter, 'unit')}.`;
+  return `${because} ${needed.bid} would earn ${signed(instead.profit)} and leave ${plural(instead.capacityAfter, 'unit')}.`;
 }
 
 function controls(at, { log, turningPoint }) {
