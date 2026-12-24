@@ -113,7 +113,7 @@ function ledger(duel, at, trial) {
     <td>${step.playing}</td><td><button data-step="${index}" aria-label="Playing ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
     ${[0, 1].map((side) => html`<td class="bid ${SIDE[side]}${step.winner === side ? ' won' : ''}">${index === at ? tryBids(duel, at, side, trial?.side === side ? trial : null) : step.bids[side] ?? 'pass'}</td>`)}
     <td class="${SIDE[step.winner] ?? 'nobody'}"><b>${step.winner === null ? 'nobody' : `${sideName(log, step.winner)} ${signed(step.profit)}`}</b></td><td>${pair(step.capacityAfter)}</td><td>${pair(step.totalAfter)}</td></tr>`;
-  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}${sideName(log, side)}</th>`)}<th>Won by</th><th>Units left</th><th>Score</th></tr></thead>
+  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}${sideName(log, side)}</th>`)}<th>Winner</th><th>Capacity left</th><th>Score</th></tr></thead>
     <tbody>${log.steps.slice(from, from + 3).map((step, i) => line(step, from + i))}</tbody></table>`;
 }
 

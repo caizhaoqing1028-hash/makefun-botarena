@@ -257,7 +257,10 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .against .portrait { grid-row: 1 / 3; width: 4rem; margin-left: -0.3rem; }
 .against span { align-self: end; color: var(--quiet); font-size: 1.5rem; line-height: 1.4rem; }
 .against b { align-self: start; font-size: 2.3rem; line-height: 2.1rem; white-space: nowrap; }
-.glance h3 { margin: 0.4rem 0 0; font-size: 2.3rem; line-height: 2.5rem; }
+.glance h3 { margin: 0.4rem 0 0; font-size: min(2.3rem, calc(71rem / var(--long))); line-height: 2.5rem; white-space: nowrap; }
+.glance > .key { font-size: min(1.6rem, calc(65rem / var(--long))); }
+.key i { display: inline-block; width: 1.25rem; height: 1.15rem; margin-left: 0.3rem; background: #a7b4af; vertical-align: -0.12rem; }
+.key .direct { background: var(--label); }
 .glance .waybill { margin-top: 0.3rem; }
 .changed { display: grid; grid-template-columns: 1fr 1fr; }
 .changed ol { list-style: none; }
@@ -273,9 +276,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .changed .newer { background: var(--a); color: #fff; font-weight: 700; }
 .changed li > button:hover { outline: 0.14rem solid var(--ink); }
 .glance .sum { padding: 0.15rem 0.8rem 0.15rem 0.6rem; font-size: 2.1rem; font-weight: 700; line-height: 2.4rem; text-align: right; }
-.sum small { float: left; padding-top: 0.05rem; font-size: 1.15rem; font-weight: 400; line-height: 1.15rem; text-align: left; }
-.sum small i { display: inline-block; width: 0.9rem; height: 0.85rem; background: #a7b4af; vertical-align: -0.05rem; }
-.sum small .direct { background: var(--label); }
+.sum small { float: left; color: var(--quiet); font-size: 1.6rem; font-weight: 400; }
 .bots { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1.4rem; }
 .bots dd { align-self: center; }
 .bots dt { font-weight: 700; }
@@ -390,7 +391,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .lead-chart { min-width: 62rem; }
   .reasons, .rivals, .developer { grid-template-columns: minmax(0, 1fr); }
   .doors, .two { grid-template-columns: minmax(0, 1fr); }
-  .doors a, .reason, .standings [data-part="sum"], .glance > p, .glance h2, .league h1 { white-space: normal; }
+  .doors a, .reason, .standings [data-part="sum"], .glance > p, .glance h2, .glance h3, .league h1 { white-space: normal; }
   .doors a + a, .waybill > .reason + .reason { border-left: 0; }
   .reason { font-size: 1.25rem; line-height: 1.45; }
   .glance { margin-top: 1.4rem; }

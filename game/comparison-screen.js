@@ -110,14 +110,16 @@ export function changesAtAGlance({ duels, versions: [older, newer], x, y }, chos
   const each = duels.length / 3;
   const wins = (version, slot) => duels.slice(slot * each, (slot + 1) * each).filter((duel) => duel[version].winner === 0).length;
   const { rival, seed, x: was, y: is, changes } = duels[chosen];
+  const story = `${botLabel(rival)}, seed ${seed}: ${turnedInto(was, is)}`;
+  const changed = `${plural(changes.length, 'order')} changed`;
   const cell = (step, version) => html`<b class="${earned(step) > 0 ? version : ''}">${signed(earned(step))}</b>`;
   const playings = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
-  return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>Compared on the same 3 opponents, ${plural(each, 'seed')}</p>
+  return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>Same 3 opponents, same ${plural(each, 'seed')}</p>
     <ul class="against">${[0, 1, 2].map((slot) => html`<li>${portrait(duels[slot * each].rival)}<span>${botLabel(duels[slot * each].rival)}</span><b>${wins('x', slot)} ${icon('to')} ${wins('y', slot)}</b></li>`)}</ul>
-    <h3>${botLabel(rival)}, seed ${seed}: ${was.total[0]} ${icon('to')} ${is.total[0]}</h3><p>${plural(changes.length, 'order')} changed, ${turnedInto(was, is)}</p>
+    <h3 style="--long:${story.length}">${story}</h3><p class="key" style="--long:${changed.length + after.length + 23}">${changed}${changes.length > 0 && html`: <i class="direct"></i> ${after}'s choice <i></i> knock-on`}</p>
     <div class="waybill" style="--n:${Math.max(...playings.map((group) => group.length), 1)}"><div class="changed">${playings.map((group, i) => html`<ol><li class="heading"><b>Playing ${i + 1}</b><span>Order</span><span>${before}</span><span>${after}</span></li>
       ${group.map((change) => html`<li class="${change.cause}"><button data-open="${newer.id}" data-at="${change.step}" title="${orderName(change.before)}: ${resultOf(change.before)} became ${resultOf(change.after)}. Open the replay"><em>${change.before.order}</em>${cell(change.before, 'older')}${cell(change.after, 'newer')}</button></li>`)}</ol>`)}</div>
-      <p class="sum"><small><i class="direct"></i> ${after}'s own choice<br><i></i> a knock-on</small> ${was.total[0]} − <b class="older">${sumOf(changes, 'before')}</b> + <b class="newer">${sumOf(changes, 'after')}</b> = ${is.total[0]}</p></div>`;
+      <p class="sum"><small>Points</small> ${was.total[0]} − <b class="older">${sumOf(changes, 'before')}</b> + <b class="newer">${sumOf(changes, 'after')}</b> = ${is.total[0]}</p></div>`;
 }
 
 const tone = (difference) => (difference > 0 ? 'gain' : difference < 0 ? 'drop' : '');

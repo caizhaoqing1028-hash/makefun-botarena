@@ -6,6 +6,7 @@
 
 Two bots bid for the same 30 delivery orders, twice, with sealed bids. You watch the duel, open it again from its seed,
 see which single bid would have turned it, and find every order that a new version of your bot changed.
+Built for the [BotArena bounty on make.fun](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b).
 
 ![Taktik v2 and Marge bid on order 15](screenshots/1-arena.jpg)
 

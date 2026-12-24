@@ -180,13 +180,14 @@ test('beside the table stands the same comparison, with every changed order of o
   const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), seedsFrom(1, 20));
   const { changes, x, y } = duels[14];
   await open('leaderboard');
-  assert.deepEqual(await all('.glance h2, .glance h3'), ['Taktik v1 wins 7, v2 wins 34', `Sprint, seed 15: ${x.total[0]} ${y.total[0]}`]);
+  assert.deepEqual(await all('.glance h2, .glance h3'), ['Taktik v1 wins 7, v2 wins 34', 'Sprint, seed 15: a loss became a win']);
   assert.deepEqual(await all('.against li'), ['Sprint 4 16', 'Marge 2 16', 'Falke 1 2']);
   const earned = ({ winner, profit }) => (winner === 0 ? `+${profit}` : '0');
   const shown = await page.evaluate('[...document.querySelectorAll(".changed li[class]:not(.heading)")].map((row) => [row.className, ...[...row.querySelectorAll("em, b")].map((cell) => cell.textContent)])');
   assert.deepEqual(shown, changes.map(({ before, after, cause }) => [cause, `${before.order}`, earned(before), earned(after)]));
   const [was, lost, won, is] = /(\d+) − (\d+) \+ (\d+) = (\d+)$/.exec(await text('.glance .sum')).slice(1).map(Number);
-  assert.deepEqual([was - lost + won, is], [is, y.total[0]]);
+  assert.deepEqual([was, was - lost + won, is], [x.total[0], is, y.total[0]]);
+  assert.deepEqual([x.winner, y.winner], [1, 0]);
   await page.click('.changed button');
   await page.until('location.hash.startsWith("#/replay?seed=15&a=taktik-2&b=sprint")');
 });
