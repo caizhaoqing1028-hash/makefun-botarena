@@ -1,6 +1,6 @@
 // The inside of the sandbox: takes the network and the clock away, loads typed bots as modules, and does one task.
 import { performTask } from './arena-tasks.js';
-import { botById } from './built-in-bots.js';
+import { botById } from './ten-built-in-bots.js';
 
 const tell = self.postMessage.bind(self);
 for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'Worker', 'BroadcastChannel', 'indexedDB', 'caches', 'importScripts', 'postMessage', 'close']) {

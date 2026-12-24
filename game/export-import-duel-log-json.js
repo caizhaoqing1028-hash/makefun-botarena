@@ -1,8 +1,8 @@
 // A duel log as a file: written with its hash, and checked four ways when it comes back.
-import { RULES } from './sealed-bid-rules.js';
-import { ordersFromSeed, SEED_MAX } from './seeded-orders.js';
-import { canonicalLogText, duelLogHash } from './duel-log-hash.js';
-import { settleDuel } from './duel-engine.js';
+import { RULES } from './lowest-valid-bid-wins.js';
+import { ordersFromSeed, SEED_MAX } from './same-seed-same-orders.js';
+import { canonicalLogText, duelLogHash } from './same-duel-same-log-hash.js';
+import { settleDuel } from './thirty-orders-played-twice.js';
 
 const FORMAT = 'botarena-duel-log/1';
 

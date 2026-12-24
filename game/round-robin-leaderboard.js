@@ -1,5 +1,5 @@
 // The league: every bot meets every other bot on the same seeds, each seed played from both seats.
-import { identityOf, runDuel } from './duel-engine.js';
+import { identityOf, runDuel } from './thirty-orders-played-twice.js';
 
 /** Returns the table, best first: 3 points a win, 1 a draw, then average score, then name. */
 export function runRoundRobin(bots, seeds) {

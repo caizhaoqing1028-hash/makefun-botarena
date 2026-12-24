@@ -1,34 +1,47 @@
-// The league table and, beside it, who beats whom.
+// The league table, beside it what a new version of a bot changed, and below them who beats whom.
 import { seedsFrom } from './round-robin-leaderboard.js';
-import { oneAtATime } from './bot-sandbox.js';
-import { BUILT_IN_BOTS, botLabel } from './built-in-bots.js';
-import { html, paint, plural, portrait } from './page-parts.js';
+import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
+import { BUILT_IN_BOTS, botLabel } from './ten-built-in-bots.js';
+import { changesAtAGlance, playComparison } from './comparison-screen.js';
+import { html, paint, portrait } from './page-parts.js';
 
 export function openLeaderboard(root, app) {
-  const { league } = app.settings;
+  const { league, compare } = app.settings;
   const line = oneAtATime();
-  root.innerHTML = '<section class="league"><div data-part="head"></div><div class="wide" data-part="table"></div><div data-part="foot"></div></section>';
+  const second = oneAtATime();
+  let report = null;
+  root.innerHTML = '<section class="league"><div class="two"><div class="standings"><div data-part="head"></div><div class="wide" data-part="table"></div><p data-part="sum"></p></div><div class="glance" data-part="news"></div></div><div data-part="foot"></div></section>';
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
 
   async function draw() {
     const seeds = seedsFrom(league.first, league.count);
     let rows;
     try {
-      rows = await line.run({ kind: 'league', bots: app.leagueBots().map((bot) => app.botRef(bot.id)), seeds });
+      rows = await playLeague(line, app);
     } catch (error) {
       paint(part('head'), html`<h1>The league stopped</h1><p class="problem">${error.message}</p>`);
       return;
     }
-    const pairs = (rows.length * (rows.length - 1)) / 2;
     const [top] = rows;
-    paint(part('head'), html`<h1>${headline(rows)}</h1><p>Round robin: ${pairs} pairs × ${plural(seeds.length, 'seed')}, both seat orders. Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points}</p>`);
-    paint(part('table'), html`<table style="--bots:${rows.length}"><thead><tr><td colspan="7"></td><th class="group" colspan="${rows.length}" scope="colgroup">Duels won–lost against</th></tr>
-      <tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th>Points</th><th title="Mean score of a duel">Average</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}</tr></thead>
-      <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td>${row.average.toFixed(1)}</td>
-        ${rows.map(({ bot }) => meeting(row, bot))}</tr>`)}</tbody></table>`);
-    paint(part('foot'), html`<p>W, D, L: duels won, drawn and lost. Average: the mean score of a duel. Press a coloured square to watch the first duel of that pair.
+    paint(part('head'), html`<h1>${botLabel(top.bot)} leads ${rows.length} bots</h1>`);
+    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th>Points</th><th title="Mean score of a duel">Average</th></tr></thead>
+      <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td>${row.average.toFixed(1)}</td></tr>`)}</tbody></table>`);
+    paint(part('sum'), html`Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points}. ${whoBeats(rows)}`);
+    paint(part('foot'), html`<h2>Who beats whom</h2><p>Duels won–lost by the bot on the left, on ${seeds.length === 1 ? 'one seed' : `the same ${seeds.length} seeds`}. Press a square to watch the first of them.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
+      <div class="wide"><table class="meetings" style="--bots:${rows.length}"><thead><tr><th></th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}</tr></thead>
+      <tbody>${rows.map((row) => html`<tr><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th>${rows.map(({ bot }) => meeting(row, bot))}</tr>`)}</tbody></table></div>
       <h2>How they bid</h2><dl class="bots">${BUILT_IN_BOTS.map((bot) => html`<dt>${portrait(bot)}${botLabel(bot)}</dt><dd>${bot.about}</dd>`)}</dl>`);
+  }
+
+  /** The comparison as it is set on its own screen, in short. */
+  async function news() {
+    try {
+      report = await playComparison(second, app, compare);
+      paint(part('news'), changesAtAGlance(report, compare.duel));
+    } catch (error) {
+      paint(part('news'), html`<h2>The comparison stopped</h2><p class="problem">${error.message}</p>`);
+    }
   }
 
   root.onchange = ({ target }) => {
@@ -39,10 +52,21 @@ export function openLeaderboard(root, app) {
   };
   root.onclick = (event) => {
     const cell = event.target.closest('[data-duel]');
+    const change = event.target.closest('[data-open]');
     if (cell) app.openDuel(league.first, cell.dataset.duel.split('|'), 'arena');
+    if (change) {
+      const { seed, rival } = report.duels[compare.duel];
+      app.openDuel(seed, [change.dataset.open, rival.id], 'replay', Number(change.dataset.at));
+    }
   };
-  const ready = draw();
-  return { draw, ready, stop: line.stop, keys: {} };
+  const ready = Promise.all([draw(), news()]);
+  return { draw, ready, stop() { line.stop(); second.stop(); }, keys: {} };
+}
+
+/** Play the league as it is set: its rows, the leader first. */
+export function playLeague(line, app) {
+  const { league } = app.settings;
+  return line.run({ kind: 'league', bots: app.leagueBots().map((bot) => app.botRef(bot.id)), seeds: seedsFrom(league.first, league.count) });
 }
 
 /** One square of the table: this row's bot against that column's. */
@@ -54,10 +78,11 @@ function meeting(row, rival) {
   return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${wins}–${losses}</button></td>`;
 }
 
-/** The table's own story: who leads, and who beats the leader. */
-function headline(rows) {
+/** The table's own story: who beats the leader. */
+function whoBeats(rows) {
   const { bot: leader } = rows[0];
-  const [nemesis] = rows.slice(1).map((row) => ({ bot: row.bot, ...row.against[leader.id] })).filter(({ wins, losses }) => wins > losses).sort((p, q) => q.wins - q.losses - (p.wins - p.losses));
-  if (!nemesis) return `${botLabel(leader)} leads and loses to nobody`;
-  return `${botLabel(leader)} leads, but ${botLabel(nemesis.bot)} beats it ${nemesis.wins}–${nemesis.losses}`;
+  const better = rows.slice(1).map((row) => ({ bot: row.bot, ...row.against[leader.id] })).filter(({ wins, losses }) => wins > losses).sort((p, q) => q.wins - q.losses - (p.wins - p.losses));
+  if (better.length === 0) return 'Nobody beats it.';
+  const [{ bot, wins, losses }] = better;
+  return better.length === 1 ? `Only ${botLabel(bot)} beats it, ${wins} to ${losses}.` : `${better.length} bots beat it, ${botLabel(bot)} by ${wins} to ${losses}.`;
 }

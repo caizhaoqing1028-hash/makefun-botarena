@@ -1,5 +1,5 @@
 // The house bots. Each is a pure function of what the rules let it see, so its duels replay exactly.
-import { costOf } from './sealed-bid-rules.js';
+import { RULES, costOf } from './lowest-valid-bid-wins.js';
 
 export const BUILT_IN_BOTS = [
   {
@@ -22,6 +22,37 @@ export const BUILT_IN_BOTS = [
     version: 1,
     about: 'Waits for orders with at least 6.5 points of room per unit, then bids 55% of the way up.',
     bid: (view) => (roomIn(view) / view.size >= 6.5 ? offer(view, 0.55) : null),
+  },
+  {
+    id: 'pegel',
+    name: 'Pegel',
+    version: 1,
+    about: 'Watches its level: the more of its truck is free for the orders still to come, the lower it bids, from 80% of the way up down to 30%.',
+    bid: (view) => {
+      const ahead = view.capacity / RULES.capacity - view.ordersLeft / RULES.orders;
+      return roomIn(view) >= 7 ? offer(view, Math.min(0.8, Math.max(0.3, 0.55 - ahead))) : null;
+    },
+  },
+  {
+    id: 'krume',
+    name: 'Krume',
+    version: 1,
+    about: 'Lives on crumbs: only orders of 1 or 2 units with at least 5 points between cost and ceiling, at 60% of the way up.',
+    bid: (view) => (view.size <= 2 && roomIn(view) >= 5 ? offer(view, 0.6) : null),
+  },
+  {
+    id: 'mitte',
+    name: 'Mitte',
+    version: 1,
+    about: 'Bids halfway between cost and ceiling on every order it can carry.',
+    bid: (view) => offer(view, 0.5),
+  },
+  {
+    id: 'nachzug',
+    name: 'Nachzug',
+    version: 1,
+    about: 'Lets the first 12 orders go by, then fills its truck at 45% of the way up.',
+    bid: (view) => (view.ordersLeft < 18 && roomIn(view) >= 5 ? offer(view, 0.45) : null),
   },
   {
     id: 'taktik-1',

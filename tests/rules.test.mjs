@@ -2,16 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { RULES, checkBid, costOf, settleOrder, validRange } from '../game/sealed-bid-rules.js';
-import { ordersFromSeed, parseSeed, luckFor } from '../game/seeded-orders.js';
+import { RULES, checkBid, costOf, settleOrder, validRange } from '../game/lowest-valid-bid-wins.js';
+import { ordersFromSeed, parseSeed, luckFor } from '../game/same-seed-same-orders.js';
 import { askBot, viewFromLog, viewOf } from '../game/bot-interface.js';
-import { runDuel } from '../game/duel-engine.js';
-import { duelLogHash, canonicalLogText, sha256 } from '../game/duel-log-hash.js';
-import { exportDuelLogJson, importDuelLogJson } from '../game/duel-log-export-import.js';
-import { BUILT_IN_BOTS, botById } from '../game/built-in-bots.js';
-import { explainOrder, findTurningPoint, playOutChange, winningBid } from '../game/why-lost.js';
+import { runDuel } from '../game/thirty-orders-played-twice.js';
+import { duelLogHash, canonicalLogText, sha256 } from '../game/same-duel-same-log-hash.js';
+import { exportDuelLogJson, importDuelLogJson } from '../game/export-import-duel-log-json.js';
+import { BUILT_IN_BOTS, botById } from '../game/ten-built-in-bots.js';
+import { explainOrder, findTurningPoint, playOutChange, winningBid } from '../game/why-an-order-was-won-or-lost.js';
 import { runRoundRobin, seedsFrom } from '../game/round-robin-leaderboard.js';
-import { compareVersions } from '../game/version-comparison.js';
+import { compareVersions } from '../game/two-versions-on-the-same-seeds.js';
 import { code39 } from '../game/log-barcode.js';
 
 const order = { number: 1, size: 4, ceiling: 23 };
@@ -208,7 +208,7 @@ test('the turning point is the best single change: no other bid at any order doe
 test('the league counts every duel twice over: 3 points a win, 1 a draw', () => {
   const table = runRoundRobin(BUILT_IN_BOTS, seedsFrom(1, 10));
   for (const row of table) {
-    assert.equal(row.wins + row.draws + row.losses, 50);
+    assert.equal(row.wins + row.draws + row.losses, (BUILT_IN_BOTS.length - 1) * 10);
     assert.equal(row.points, row.wins * 3 + row.draws);
   }
   assert.equal(table.reduce((n, row) => n + row.wins, 0), table.reduce((n, row) => n + row.losses, 0));

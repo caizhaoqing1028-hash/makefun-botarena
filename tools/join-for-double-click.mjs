@@ -30,7 +30,7 @@ function join(entry) {
 
 export function joinForDoubleClick() {
   const page = join('app');
-  if (page.split(WORKER).length !== 2) throw new Error('bot-sandbox.js starts its worker in another way now; teach this tool about it.');
+  if (page.split(WORKER).length !== 2) throw new Error('typed-bots-run-in-a-sandbox.js starts its worker in another way now; teach this tool about it.');
   const worker = JSON.stringify(join('bot-sandbox-worker'));
   return `// Written by tools/join-for-double-click.mjs from the modules beside it. Change those, not this.\n(() => {\nconst workerSource = ${worker};\n${page.replace(WORKER, () => "new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })))")}})();\n`;
 }

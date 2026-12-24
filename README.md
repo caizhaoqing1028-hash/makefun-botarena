@@ -24,8 +24,8 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 | Screen | What it is for |
 | --- | --- |
 | Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. The line below it shows who leads after every order. |
-| Replay | Any order of a finished duel, the bid that would have won it, and how the duel would have gone on from there. |
-| Leaderboard | Every bot against every other on the same seeds, and who beats whom. |
+| Replay | Any order of a finished duel as the log has it, line by line, with buttons to try another bid: the one that would have won it, and how the duel would have gone on from there. |
+| Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. Beside the table, what a new version of a bot changed; below it, who beats whom. |
 | Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
 | Developer | Write a bot, run it, open any of its 60 orders, save versions, move duel logs in and out as JSON. |
 
@@ -33,7 +33,7 @@ Space plays and pauses, the arrow keys step, Home and End jump to the first and 
 
 ## The rules it plays by
 
-All of them are in [`game/sealed-bid-rules.js`](game/sealed-bid-rules.js).
+All of them are in [`game/lowest-valid-bid-wins.js`](game/lowest-valid-bid-wins.js).
 
 - 30 orders, each 1 to 5 units with a ceiling of 8 to 28 points. Each bot starts with 24 units of capacity.
 - A bid is a whole number above the cost (3 points a unit), not above the ceiling, for an order that still fits. A bid equal to the cost is not valid.
@@ -67,7 +67,7 @@ for luck, call `random()`, which repeats with the seed.
 **On the page:** open Developer, paste the function, press Run a duel. Save version keeps it in your browser, and it then appears in every bot menu.
 Typed code runs in a worker without network, clock or `Math.random`, is stopped after three seconds, and its mistakes are reported with their line.
 
-**In the code:** add an entry to `BUILT_IN_BOTS` in [`game/built-in-bots.js`](game/built-in-bots.js) with an `id`, `name`, `version`, a line `about` it, and `bid`. It joins the leaderboard and every menu.
+**In the code:** add an entry to `BUILT_IN_BOTS` in [`game/ten-built-in-bots.js`](game/ten-built-in-bots.js) with an `id`, `name`, `version`, a line `about` it, and `bid`. It joins the leaderboard and every menu.
 Then run `node tools/join-for-double-click.mjs`: Chrome loads no modules from a double-clicked page, so that case uses one joined copy of them,
 and a test fails when the copy is out of date.
 

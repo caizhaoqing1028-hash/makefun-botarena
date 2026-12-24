@@ -1,7 +1,7 @@
 // Runs work that involves a bot someone typed in. Built-in bots run right here; typed code runs in a worker that is
 // thrown away afterwards, so an endless loop or a crash stops the bot and not the page.
 import { performTask } from './arena-tasks.js';
-import { botById } from './built-in-bots.js';
+import { botById } from './ten-built-in-bots.js';
 
 const TIME_LIMIT_MS = { duel: 3000, compare: 12000, league: 12000 };
 
@@ -11,9 +11,17 @@ const TIME_LIMIT_MS = { duel: 3000, compare: 12000, league: 12000 };
  */
 export async function runTask(task, signal) {
   const typed = Object.values(task).flat().filter((bot) => typeof bot?.source === 'string');
-  if (typed.length === 0) return performTask(task, botById);
+  if (typed.length === 0) return task.kind === 'duel' ? performTask(task, botById) : keep(task);
   for (const bot of typed) await checkSyntax(bot.source);
   return askWorker(task, signal);
+}
+
+/** The built-in bots play a table the same way every time, so once is enough. */
+const kept = new Map();
+function keep(task) {
+  const key = JSON.stringify(task);
+  if (!kept.has(key)) kept.set(key, performTask(task, botById));
+  return kept.get(key);
 }
 
 /**

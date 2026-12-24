@@ -1,9 +1,9 @@
 // The three jobs the screens ask for, written so the page and the sandbox worker can both do them.
-import { runDuel } from './duel-engine.js';
-import { duelLogHash } from './duel-log-hash.js';
-import { explainOrder, findTurningPoint } from './why-lost.js';
+import { runDuel } from './thirty-orders-played-twice.js';
+import { duelLogHash } from './same-duel-same-log-hash.js';
+import { explainOrder, findTurningPoint } from './why-an-order-was-won-or-lost.js';
 import { runRoundRobin } from './round-robin-leaderboard.js';
-import { compareVersions } from './version-comparison.js';
+import { compareVersions } from './two-versions-on-the-same-seeds.js';
 
 /** Do one task. `botFor(id)` turns the ids in it into bots. The result is plain data. */
 export function performTask(task, botFor) {

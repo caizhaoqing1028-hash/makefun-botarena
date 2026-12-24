@@ -1,5 +1,5 @@
 // Everything random in a duel comes from here, and everything here comes from the seed.
-import { RULES } from './sealed-bid-rules.js';
+import { RULES } from './lowest-valid-bid-wins.js';
 
 /** A small, well-mixed generator (mulberry32): the same 32-bit start always gives the same numbers in [0, 1). */
 export function randomFrom(start) {

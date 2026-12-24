@@ -1,6 +1,6 @@
 // Why an order went the way it did, and what another bid would have done. Every "would have" is played out by the engine.
-import { RULES, costOf, validRange } from './sealed-bid-rules.js';
-import { leadAfter, runDuel } from './duel-engine.js';
+import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
+import { leadAfter, runDuel } from './thirty-orders-played-twice.js';
 
 /**
  * The highest bid that would have won this order for `side`, or the reason there was none:

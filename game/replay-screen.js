@@ -1,17 +1,16 @@
 // A finished duel, opened again from its seed: step to any order and see why it went that way and what else could have.
-import { RULES, costOf, validRange } from './sealed-bid-rules.js';
-import { playOutChange, winningBid } from './why-lost.js';
+import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
+import { playOutChange, winningBid } from './why-an-order-was-won-or-lost.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { botById } from './built-in-bots.js';
-import { capacitySum, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
+import { botById } from './ten-built-in-bots.js';
+import { html, icon, orderStrip, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
   root.innerHTML = String(html`<section class="replay">
     <div class="headline" data-part="headline"></div>
     <div data-part="ruler"></div>
-    <div class="reasons" data-part="reasons"></div>
-    <div class="waybill" data-part="strip"></div>
+    <div class="waybill"><div class="wide" data-part="ledger"></div><div class="reasons" data-part="reasons"></div><div data-part="strip"></div></div>
     <div class="controls" data-part="controls"></div>
     <div data-part="import"></div>
   </section>`);
@@ -30,7 +29,8 @@ export function openReplay(root, app) {
     const answer = trial ? tried(change) : wouldHave(duel, at, focus);
     paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
     paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
-    paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side, trial?.side === side ? trial : null)));
+    paint(part('ledger'), ledger(duel, at, trial));
+    paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side)));
     paint(part('strip'), orderStrip(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
     paint(part('import'), duel.checks ? importReport(duel) : null);
@@ -102,28 +102,43 @@ function tried({ step, side, bid, after }) {
   return `With ${bid} ${order}, and the duel ends ${after.total[side]} to ${after.total[1 - side]}`;
 }
 
-/** One side's sums at this order, and the buttons that try another bid. */
-function reason(duel, at, side, trial) {
+/** The log itself, a line an order: the one before, this one and the next, so its sums can be checked from line to line. */
+function ledger(duel, at, trial) {
+  const { log } = duel;
+  const from = Math.min(Math.max(at - 1, 0), log.steps.length - 3);
+  const pair = (values) => html`<b class="a">${values[0]}</b> : <b class="b">${values[1]}</b>`;
+  const line = (step, index) => html`<tr class="${index === at ? 'now' : ''}" data-step="${index}">
+    <td>${step.playing}</td><td><button data-step="${index}" aria-label="Playing ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
+    ${[0, 1].map((side) => html`<td class="bid ${SIDE[side]}${step.winner === side ? ' won' : ''}">${index === at ? tryBids(duel, at, side, trial?.side === side ? trial : null) : step.bids[side] ?? 'pass'}</td>`)}
+    <td class="${SIDE[step.winner] ?? 'nobody'}"><b>${step.winner === null ? 'nobody' : `${sideName(log, step.winner)} ${signed(step.profit)}`}</b></td><td>${pair(step.capacityAfter)}</td><td>${pair(step.totalAfter)}</td></tr>`;
+  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}${sideName(log, side)}</th>`)}<th>Won by</th><th>Units left</th><th>Score</th></tr></thead>
+    <tbody>${log.steps.slice(from, from + 3).map((step, i) => line(step, from + i))}</tbody></table>`;
+}
+
+/** A side's bid on the open order, between the buttons that try one point less or more. */
+function tryBids(duel, at, side, trial) {
   const { log } = duel;
   const step = log.steps[at];
-  const { won, needed, instead } = whyOf(duel, at)[side];
-  const bid = step.bids[side];
   const range = validRange(step);
-  const live = log.bots.every((bot) => botById(bot.id));
-  const now = trial?.bid ?? bid ?? needed.bid ?? range?.lowest;
-  const canTry = live && range !== null && step.size <= step.capacityBefore[side];
-  return html`<article class="reason ${SIDE[side]}${won ? ' won' : ''}">
-    <p class="seat">${portrait(log.bots[side])}<span>${bid === null ? 'Pass' : html`Bid<b>${bid}</b>`}</span></p><h2>${sideName(log, side)}${won ? ' won it' : ''}</h2>
-    <div class="figures"><p class="figure"><span>Capacity left</span><b>${capacitySum(step, side, won)}</b></p><p class="figure"><span>Score</span><b>${scoreSum(step, side, won)}</b></p></div>
-    <p class="because">${won ? gained(step, side, needed) : missed(step, side, needed, instead)}</p>
-    ${canTry && html`<p class="try"><span>Try another bid</span><button data-action="try" data-side="${side}" data-bid="${now - 1}"${now <= range.lowest ? html` disabled` : ''} aria-label="One point less">−</button><button data-action="try" data-side="${side}" data-bid="${now + 1}"${now >= range.highest ? html` disabled` : ''} aria-label="One point more">+</button></p>`}
-  </article>`;
+  const bid = trial?.bid ?? step.bids[side];
+  if (range === null || step.size > step.capacityBefore[side] || !log.bots.every((bot) => botById(bot.id))) return bid ?? 'pass';
+  const from = bid ?? whyOf(duel, at)[side].needed.bid ?? range.lowest;
+  const button = (to, sign, name, off) => html`<button data-action="try" data-side="${side}" data-bid="${to}"${off ? html` disabled` : ''} title="Try ${to} instead" aria-label="${name}">${sign}</button>`;
+  return html`${button(from - 1, '−', 'One point less', from <= range.lowest)}<b${trial ? html` class="tried"` : ''}>${bid ?? 'pass'}</b>${button(from + 1, '+', 'One point more', from >= range.highest)}`;
+}
+
+/** One side's reason, in a line. */
+function reason(duel, at, side) {
+  const { log } = duel;
+  const { won, needed, instead } = whyOf(duel, at)[side];
+  const why = won ? gained(log.steps[at], side, needed) : missed(log.steps[at], side, needed, instead);
+  return html`<p class="reason ${SIDE[side]}" style="--long:${sideName(log, side).length + why.length}"><b>${sideName(log, side)}</b> ${why}</p>`;
 }
 
 function gained(step, side, needed) {
   const spare = needed.bid - step.bids[side];
-  const how = { tie: `Equal bids go to seat ${RULES.tieGoesToSeat}, its seat.`, 'only-valid': 'The only valid bid.', lowest: 'The lowest valid bid.' }[step.decidedBy];
-  return `${how} ${spare > 0 ? `${needed.bid} would have won too.` : 'One point more would have lost it.'}`;
+  const how = { tie: `Its seat ${RULES.tieGoesToSeat} wins equal bids.`, 'only-valid': 'The only valid bid.', lowest: 'The lowest valid bid.' }[step.decidedBy];
+  return `${how} ${spare > 0 ? `${needed.bid} would have won too.` : 'One more would have lost it.'}`;
 }
 
 function missed(step, side, needed, instead) {
@@ -132,8 +147,8 @@ function missed(step, side, needed, instead) {
   if (instead === null) return `${needed.bid} would have won it.`;
   const seat = step.seats.indexOf(side) + 1;
   const rivalValid = step.checks[1 - side] === 'valid';
-  const because = !rivalValid ? '' : seat === RULES.tieGoesToSeat ? `From seat ${seat} an equal bid is enough.` : `From seat ${seat} it has to bid lower, not equal.`;
-  return `${because} ${needed.bid} would earn ${signed(instead.profit)} and leave ${plural(instead.capacityAfter, 'unit')}.`;
+  const because = !rivalValid ? '' : seat === RULES.tieGoesToSeat ? `Seat ${seat} wins equal bids: ` : `Seat ${seat} has to bid lower: `;
+  return `${because}${needed.bid} would earn ${signed(instead.profit)} and leave ${plural(instead.capacityAfter, 'unit')}.`;
 }
 
 function controls(at, { log, turningPoint }) {

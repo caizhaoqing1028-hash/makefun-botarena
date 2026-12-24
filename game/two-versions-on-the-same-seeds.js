@@ -1,5 +1,5 @@
 // Two versions of a bot on identical work: the same rivals, the same seeds, the same orders.
-import { answerInPlace, identityOf, runDuel } from './duel-engine.js';
+import { answerInPlace, identityOf, runDuel } from './thirty-orders-played-twice.js';
 
 /**
  * Run X and Y against each rival on each seed and list every order whose result changed: who won it, or for how much.

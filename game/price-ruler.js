@@ -1,6 +1,6 @@
 // The picture that settles an order: a rule marked in points. The order's crates stand on it, 3 points each, so they end
 // exactly at the cost. The ceiling is a post. A bid is a flag, and the winner's profit is the row of blocks up to its flag.
-import { RULES, costOf } from './sealed-bid-rules.js';
+import { RULES, costOf } from './lowest-valid-bid-wins.js';
 import { html, sideName, SIDE } from './page-parts.js';
 
 const POINT = 40;
@@ -11,8 +11,8 @@ const at = (points) => LEFT + points * POINT;
 const CRATE = 69; // how high a crate's front is drawn, and a block's
 
 // Two sizes of lettering on the same picture: the arena's, and a larger one for the replay, whose flags hang on both sides.
-const NORMAL = { flag: 48, type: 33, tick: 26, key: 36, word: 25, sum: 46, both: false };
-const LARGE = { flag: 56, type: 42, tick: 28, key: 40, word: 29, sum: 50, both: true };
+const NORMAL = { flag: 48, gap: 8, type: 33, tick: 26, key: 36, word: 25, sum: 46, both: false };
+const LARGE = { flag: 50, gap: 11, type: 40, tick: 28, key: 40, word: 29, sum: 50, both: true };
 
 const REASONS = { 'not-above-cost': 'not above cost', 'over-ceiling': 'over the ceiling', 'no-capacity': 'not enough capacity', 'not-whole': 'not a whole number' };
 export const reasonFor = (check) => REASONS[check];
@@ -30,8 +30,8 @@ const picture = (name, x, y, width, height, n = 0) => html`<image class="${name}
 export function priceRuler(log, step, { sealed = false, ghost = null, large = false } = {}) {
   const look = large ? LARGE : NORMAL;
   const cost = costOf(step.size);
-  const top = look.flag + 22 + CRATE; // the upper front edge of the rule: everything stands on it
-  const below = top + 60;
+  const top = look.flag + look.gap + CRATE; // the upper front edge of the rule: everything stands on it
+  const below = top + 55;
   const height = look.both ? below + look.flag + 2 : top + 53;
   const flags = sealed ? [] : [0, 1].filter((side) => step.bids[side] !== null).map((side) => bidFlag(log, step, side));
   if (ghost) flags.push({ ...ghost, short: `${ghost.bid}`, state: 'ghost' });

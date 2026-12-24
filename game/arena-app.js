@@ -1,20 +1,21 @@
 // Holds the open duel, the address bar, the label at the top and the five screens together.
-import { parseSeed, SEED_MAX } from './seeded-orders.js';
-import { exportDuelLogJson, importDuelLogJson } from './duel-log-export-import.js';
-import { oneAtATime } from './bot-sandbox.js';
-import { BUILT_IN_BOTS, botById, botLabel } from './built-in-bots.js';
-import { savedBots } from './my-bots.js';
+import { parseSeed, SEED_MAX } from './same-seed-same-orders.js';
+import { exportDuelLogJson, importDuelLogJson } from './export-import-duel-log-json.js';
+import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
+import { BUILT_IN_BOTS, botById, botLabel } from './ten-built-in-bots.js';
+import { savedBots } from './save-versions-of-your-own-bot.js';
 import { openArena } from './arena-screen.js';
 import { openReplay } from './replay-screen.js';
 import { openLeaderboard } from './leaderboard-screen.js';
 import { openComparison } from './comparison-screen.js';
 import { openDeveloper } from './developer-screen.js';
 import { barcode } from './log-barcode.js';
-import { download, html, icon, paint } from './page-parts.js';
+import { download, grouped, html, icon, paint } from './page-parts.js';
+import { RULES } from './lowest-valid-bid-wins.js';
 
 const SCREENS = { arena: ['Arena', openArena], replay: ['Replay', openReplay], leaderboard: ['Leaderboard', openLeaderboard], compare: ['Compare', openComparison], developer: ['Developer', openDeveloper] };
 const FIRST_DUEL = { seed: 943, bots: ['taktik-2', 'marge'] };
-const MOST_SEEDS = { league: 50, compare: 20 };
+const MOST_SEEDS = { league: 200, compare: 20 };
 
 export function startApp(main, header) {
   let screen = null;
@@ -25,7 +26,7 @@ export function startApp(main, header) {
   const app = {
     state: { seed: FIRST_DUEL.seed, bots: FIRST_DUEL.bots, duel: null, step: 0 },
     settings: {
-      league: { first: 1, count: 10, mine: false },
+      league: { first: 1, count: 100, mine: false },
       compare: { versions: ['taktik-1', 'taktik-2'], rivals: ['sprint', 'marge', 'falke'], first: 1, count: 5, duel: null },
       draft: { source: null, name: 'My bot', rival: 'marge' },
     },
@@ -106,7 +107,7 @@ export function startApp(main, header) {
     relabel() {
       paint(header, html`<div class="top"><a class="brand" href="#/arena"><img src="art/carton.webp" alt="">BotArena <span>${name === 'arena' ? 'Live duel' : SCREENS[name][0]}</span></a>
         <nav>${Object.entries(SCREENS).map(([id, [label]]) => html`<a href="#/${id}"${id === name ? html` aria-current="page"` : ''}>${label}</a>`)}</nav></div>
-        <form class="label">${name === 'leaderboard' ? tableLabel(app.settings.league, 'Duels', pairsOf(app.leagueBots().length) * app.settings.league.count) : name === 'compare' ? tableLabel(app.settings.compare, 'Duels for each version', 3 * app.settings.compare.count) : app.state.duel && duelLabel(app.state.duel)}</form>
+        <form class="label">${name === 'leaderboard' ? tableLabel(app.settings.league, 'Duels', pairsOf(app.leagueBots().length) * app.settings.league.count, true) : name === 'compare' ? tableLabel(app.settings.compare, 'Duels for each version', 3 * app.settings.compare.count) : app.state.duel && duelLabel(app.state.duel)}</form>
         ${notice && html`<p class="notice" role="alert">${notice}</p>`}`);
     },
   };
@@ -174,5 +175,5 @@ const duelLabel = ({ log, hash, checks }) => html`<label class="field"><span>See
   <button type="button" class="dice" data-random title="Play a random seed" aria-label="Play a random seed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="7.8" cy="7.8" r="2"/><circle cx="16.2" cy="16.2" r="2"/><circle cx="12" cy="12" r="2"/></svg></button>
   <p class="field"><span>${checks ? 'Hash of the imported log' : html`Log hash ${icon('tick')} same when played again`}</span><b>${hash}</b></p>${barcode(hash)}`;
 
-const tableLabel = ({ first, count }, what, duels) => html`<label class="field"><span>First seed</span><input name="first" inputmode="numeric" maxlength="6" value="${first}" size="${Math.max(2, String(first).length)}"></label>
-  <label class="field"><span>Seeds</span><input name="count" inputmode="numeric" maxlength="2" value="${count}" size="2"></label><p class="field"><span>${what}</span><b>${duels}</b></p>`;
+const tableLabel = ({ first, count }, what, duels, withOrders) => html`<label class="field"><span>First seed</span><input name="first" inputmode="numeric" maxlength="6" value="${first}" size="${Math.max(2, String(first).length)}"></label>
+  <label class="field"><span>Seeds</span><input name="count" inputmode="numeric" maxlength="3" value="${count}" size="${String(count).length}"></label><p class="field"><span>${what}</span><b>${grouped(duels)}</b></p>${withOrders && html`<p class="field"><span>Orders</span><b>${grouped(duels * RULES.orders * 2)}</b></p>`}`;

@@ -1,6 +1,6 @@
 // Plays a duel from its seed. No clock and no page: the arena, replay, league, comparison and log checks all call it.
-import { RULES, settleOrder } from './sealed-bid-rules.js';
-import { luckFor, ordersFromSeed } from './seeded-orders.js';
+import { RULES, settleOrder } from './lowest-valid-bid-wins.js';
+import { luckFor, ordersFromSeed } from './same-seed-same-orders.js';
 import { askBot, viewFromLog, viewOf } from './bot-interface.js';
 
 /** The part of a bot a log or a table keeps: who it is, without its code. */

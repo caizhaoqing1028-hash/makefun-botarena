@@ -116,15 +116,16 @@ class Model:
         return finish(thing, look)
 
 
-def cut(thing, *tools):
-    """Take the tools' shapes out of a thing."""
+def cut(thing, *tools, sharp=False):
+    """Take the tools' shapes out of a thing. The new edges are rounded like the rest, unless they are to stay `sharp`."""
     for tool in tools:
         hole = thing.modifiers.new('hole', 'BOOLEAN')
         hole.operation = 'DIFFERENCE'
         hole.solver = 'EXACT'
         hole.object = tool
         tool.hide_render = True
-        thing.modifiers.move(thing.modifiers.find(hole.name), 0)
+        if not sharp:
+            thing.modifiers.move(thing.modifiers.find(hole.name), 0)
 
 
 def wheel(model, x, front=-0.02):
@@ -288,6 +289,85 @@ def zufall(_colour=None, _mirror=False):
     model.sheet([(0.5, 0.13), (0.36, 0.2), (0.36, 0.05)], bow, 0.02, 0.1, bevel=0.012)
     model.sheet([(0.5, 0.13), (0.64, 0.2), (0.64, 0.05)], bow, 0.02, 0.1, bevel=0.012)
     model.ball(0.5, 0.05, 0.127, 0.038, bow)
+    return FACE
+
+
+def pegel(_colour=None, _mirror=False):
+    """Watches its level: a gauge for a face, half full, its eyes afloat."""
+    model = Model(1.0, False)
+    look, dark = robot_head(model, '#e9eef0')
+    shoulders(model, '#1f5673', '#e9eef0')
+    water = material('water', '#27b4e6', rough=0.2, coat=0.5, glow=0.35)
+    white = material('white', '#ffffff', rough=0.3, glow=0.5)
+    red = material('float', '#f0522b', rough=0.35, coat=0.4)
+    tank = model.box(0.27, 0.73, 0.315, 0.455, water, -0.045, 0.0, bevel=0.045)
+    tank.modifiers['edge'].segments = 6
+    for x in (0.39, 0.61):
+        model.disc(x, 0.47, 0.066, white, -0.075, -0.03, bevel=0.012)
+        model.disc(x, 0.462, 0.03, dark, -0.09, -0.06, bevel=0.006)
+    for i, long in enumerate((0.075, 0.045, 0.075, 0.045, 0.075)):
+        model.box(0.80, 0.80 + long, 0.325 + i * 0.065, 0.343 + i * 0.065, dark, 0.1, 0.2, bevel=0.004)
+    model.box(0.485, 0.515, 0.70, 0.83, dark, 0.22, 0.27, bevel=0.008)
+    model.ball(0.5, 0.245, 0.85, 0.06, red)
+    return FACE
+
+
+def krume(_colour=None, _mirror=False):
+    """Lives on crumbs: a biscuit with a bite out of it."""
+    model = Model(1.0, False)
+    dough = material('biscuit', '#d9964a', rough=0.75)
+    chip = material('chocolate', '#4a2612', rough=0.4, coat=0.3)
+    dark = material('visor', '#16211e', rough=0.25, coat=0.6)
+    white = material('white', '#ffffff', rough=0.3)
+    shoulders(model, '#8a3b2a', '#d9964a')
+    biscuit = model.disc(0.5, 0.485, 0.315, dough, 0.0, 0.3, bevel=0.09)
+    cut(biscuit, model.disc(0.80, 0.745, 0.115, dough, -0.2, 0.6), model.disc(0.655, 0.815, 0.075, dough, -0.2, 0.6))
+    for x, z, size in ((0.33, 0.67, 0.036), (0.5, 0.715, 0.03), (0.70, 0.58, 0.036), (0.265, 0.475, 0.03), (0.72, 0.36, 0.034), (0.37, 0.255, 0.03), (0.585, 0.235, 0.036)):
+        model.ball(x, 0.01, z, size, chip, (1, 0.7, 1))
+    for x in (0.395, 0.605):
+        model.disc(x, 0.50, 0.078, white, -0.03, 0.02, bevel=0.012)
+        model.disc(x + 0.012, 0.495, 0.042, dark, -0.045, 0.0, bevel=0.008)
+    for i in range(60):
+        turn = math.radians(215 + 110 * i / 59)
+        model.disc(0.5 + 0.1 * math.cos(turn), 0.43 + 0.085 * math.sin(turn), 0.015, dark, -0.02, 0.01, sides=20)
+    return FACE
+
+
+def mitte(_colour=None, _mirror=False):
+    """Always halfway: one half light, one half dark."""
+    model = Model(1.0, False)
+    pale, ink = material('light half', '#fbfcfc', rough=0.35, coat=0.4), material('dark half', '#2a3a45', rough=0.35, coat=0.4)
+    for look, x0, x1, gone in ((pale, 0.19, 0.81, (0.5, 1.2)), (ink, 0.19, 0.81, (-0.2, 0.5))):
+        half = model.box(x0, x1, 0.21, 0.74, look, 0.0, 0.5, bevel=0.17)
+        half.modifiers['edge'].segments = 8
+        cut(half, model.box(gone[0], gone[1], 0.0, 1.0, look, -0.5, 1.0, bevel=0), sharp=True)
+        coat = model.box(0.17, 0.83, -0.2, 0.17, look, 0.12, 0.56, bevel=0.1)
+        cut(coat, model.box(gone[0], gone[1], -0.5, 0.5, look, -0.5, 1.0, bevel=0), sharp=True)
+    model.disc(0.365, 0.485, 0.074, ink, -0.02, 0.03, bevel=0.012)
+    model.disc(0.635, 0.485, 0.074, pale, -0.02, 0.03, bevel=0.012)
+    model.box(0.39, 0.5, 0.335, 0.362, ink, -0.02, 0.03, bevel=0.006)
+    model.box(0.5, 0.61, 0.335, 0.362, pale, -0.02, 0.03, bevel=0.006)
+    model.ball(0.5, 0.05, 0.12, 0.045, material('gold', '#ffc400', rough=0.35, coat=0.4))
+    return FACE
+
+
+def nachzug(_colour=None, _mirror=False):
+    """The late train: a guard's cap, a lamp on it, and eyes that are not quite open yet."""
+    model = Model(1.0, False)
+    look, dark = robot_head(model, '#5b62b8')
+    shoulders(model, '#2b2f6b', '#5b62b8')
+    navy = material('cap', '#2b2f6b', rough=0.55)
+    lamp = material('lamp', '#ffe07a', rough=0.3, glow=2.2)
+    gold = material('gold', '#ffc400', rough=0.35, coat=0.4)
+    eye = material('eye', '#ffc400', rough=0.4, glow=1.5)
+    for x in (0.39, 0.61):
+        model.disc(x, 0.44, 0.075, eye, -0.05, 0.0, bevel=0.012)
+        model.box(x - 0.09, x + 0.09, 0.448, 0.54, look, -0.075, 0.0, bevel=0.02)
+    model.box(0.17, 0.83, 0.71, 0.86, navy, -0.02, 0.5, bevel=0.06)
+    model.box(0.19, 0.81, 0.66, 0.725, gold, -0.02, 0.48, bevel=0.015)
+    model.box(0.15, 0.85, 0.615, 0.665, dark, -0.17, 0.3, bevel=0.02)
+    model.disc(0.5, 0.78, 0.062, gold, -0.06, 0.02, bevel=0.012)
+    model.disc(0.5, 0.78, 0.045, lamp, -0.08, 0.0, bevel=0.01)
     return FACE
 
 
@@ -585,6 +665,10 @@ PICTURES = {
     'bot-sprint': (sprint, None, False),
     'bot-marge': (marge, None, False),
     'bot-falke': (falke, None, False),
+    'bot-pegel': (pegel, None, False),
+    'bot-krume': (krume, None, False),
+    'bot-mitte': (mitte, None, False),
+    'bot-nachzug': (nachzug, None, False),
     'bot-zufall': (zufall, None, False),
     'bot-mine': (mine, None, False),
     'yard': (yard, None, False),

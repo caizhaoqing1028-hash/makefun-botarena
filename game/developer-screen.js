@@ -1,8 +1,8 @@
 // Write a bot, run it against a house bot, read what went wrong, save it as a version, move logs in and out.
-import { RULES } from './sealed-bid-rules.js';
-import { oneAtATime } from './bot-sandbox.js';
-import { STARTER_SOURCE, removeVersion, savedBots, saveVersion } from './my-bots.js';
-import { BUILT_IN_BOTS, botLabel } from './built-in-bots.js';
+import { RULES } from './lowest-valid-bid-wins.js';
+import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
+import { STARTER_SOURCE, removeVersion, savedBots, saveVersion } from './save-versions-of-your-own-bot.js';
+import { BUILT_IN_BOTS, botLabel } from './ten-built-in-bots.js';
 import { html, orderStrip, paint, plural, portrait } from './page-parts.js';
 
 const FIELDS = [

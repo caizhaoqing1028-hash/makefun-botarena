@@ -1,9 +1,12 @@
 // The live duel: one order at a time, first both bids sealed, then open.
-import { RULES, costOf, validRange } from './sealed-bid-rules.js';
+import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { viewFromLog } from './bot-interface.js';
-import { botById } from './built-in-bots.js';
+import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
+import { botById, botLabel } from './ten-built-in-bots.js';
+import { playComparison, winsInALine } from './comparison-screen.js';
+import { playLeague } from './leaderboard-screen.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { capacitySum, cargo, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
+import { capacitySum, cargo, grouped, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -34,6 +37,7 @@ export function openArena(root, app) {
     <div class="waybill">
       <div data-part="strip"></div>
       <div class="calls"><div data-part="calls"></div><div class="before" data-part="before"></div></div>
+      <div class="doors" data-part="doors"></div>
       <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     </div>
     <div class="controls" data-part="controls"></div>
@@ -51,6 +55,17 @@ export function openArena(root, app) {
     paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
     paint(part('before'), at === 0 ? html`<p>The first order</p>` : log.steps.slice(Math.max(0, at - 2), at).reverse().map((one) => earlier(log, one)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
+  }
+
+  /** What stands behind this duel: both bots' places in the league, and what the newer version of a bot won. */
+  const lines = [oneAtATime(), oneAtATime()];
+  async function standing() {
+    paint(part('doors'), doors(app, [], null));
+    await new Promise((painted) => setTimeout(painted, 30)); // the duel first
+    try {
+      const [rows, report] = await Promise.all([playLeague(lines[0], app), playComparison(lines[1], app, app.settings.compare)]);
+      if (part('doors')) paint(part('doors'), doors(app, rows, report));
+    } catch { /* a typed bot that fails says so on the screen that shows it */ }
   }
 
   const wait = (ms) => { timer = setTimeout(tick, ms / SPEEDS[speed]); };
@@ -108,7 +123,7 @@ export function openArena(root, app) {
     app.chooseBot(Number(event.target.dataset.side), event.target.value);
   };
   draw();
-  return { draw, stop: pause, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
+  return { draw, ready: standing(), stop() { pause(); lines.forEach((line) => line.stop()); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
 /** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
@@ -161,6 +176,15 @@ function call(log, step, side, sealed) {
   const view = Object.entries(viewFromLog(step, side)).map(([name, value]) => `${name}: ${value}`).join(', ');
   const luck = botById(log.bots[side].id)?.bid.length > 1 ? ', random' : '';
   return html`<p class="call ${SIDE[side]}"><b>${sideName(log, side)}</b> <code>bid({ ${view} }${luck})</code> ${sealed ? 'has answered' : html`returned <b>${step.bids[side] ?? 'null'}</b>`}</p>`;
+}
+
+/** The way to the two tables, each with its result in a line. */
+function doors(app, rows, report) {
+  const place = (id) => rows.findIndex((row) => row.bot.id === id) + 1;
+  const places = [...new Set(app.state.bots)].filter(place).map((id) => `${botLabel(rows[place(id) - 1].bot)} ${place(id)}${{ 1: 'st', 2: 'nd', 3: 'rd' }[place(id)] ?? 'th'}`);
+  const duels = (rows.length * (rows.length - 1)) / 2 * app.settings.league.count;
+  return html`<a href="#/leaderboard"><b>Leaderboard</b> ${rows.length > 0 && `${rows.length} bots, ${grouped(duels)} duels: ${places.join(', ') || `${botLabel(rows[0].bot)} leads`}`}</a>
+    <a href="#/compare"><b>Versions</b> ${report && winsInALine(report)}</a>`;
 }
 
 /** An order before this one: both bids, and who won it for how much. */

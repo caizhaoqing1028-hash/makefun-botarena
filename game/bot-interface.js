@@ -1,5 +1,5 @@
 // The contract every bot is written to. A bot is { id, name, version, about, bid(view, random) }.
-import { RULES } from './sealed-bid-rules.js';
+import { RULES } from './lowest-valid-bid-wins.js';
 
 /**
  * What a bot is shown on every order. Nothing here, and nothing else it can reach, tells it the rival's bid.

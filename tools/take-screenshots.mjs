@@ -1,4 +1,4 @@
-// Takes the four screenshots from the running page: node tools/take-screenshots.mjs
+// Takes the three screenshots from the running page: node tools/take-screenshots.mjs
 // Each one opens an address anybody can open, so every number in the pictures can be looked up again.
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +15,7 @@ const SHOTS = [
     await page.evaluate('for (let timer = setTimeout(() => {}); timer > 0; timer -= 1) clearTimeout(timer);');
   } },
   { name: '2-replay', route: `replay?${DUEL}&step=1`, ends: 'step=41', then: (page) => page.click('[data-action="turn"]') },
-  { name: '3-leaderboard', route: 'leaderboard' },
-  { name: '4-compare', route: 'compare' },
+  { name: '3-leaderboard-and-versions', route: 'leaderboard' },
 ];
 
 /** A PNG where it fits the size limit, otherwise the best JPEG that does. */
