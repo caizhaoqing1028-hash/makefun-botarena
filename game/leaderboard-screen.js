@@ -23,7 +23,7 @@ export function openLeaderboard(root, app) {
       return;
     }
     const [top] = rows;
-    paint(part('head'), html`<h1>${botLabel(top.bot)} leads ${rows.length} bots</h1>`);
+    paint(part('head'), html`<h1>Round robin: ${botLabel(top.bot)} leads ${rows.length} bots</h1>`);
     paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th>Points</th><th title="Mean score of a duel">Average</th></tr></thead>
       <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td>${row.average.toFixed(1)}</td></tr>`)}</tbody></table>`);
     paint(part('sum'), html`Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points}. ${whoBeats(rows)}`);

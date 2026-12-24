@@ -153,7 +153,7 @@ test('beside the table stands the same comparison, with every changed order of o
   const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), [1, 2, 3, 4, 5]);
   const { changes, x, y } = duels.at(-1);
   await open('leaderboard');
-  assert.deepEqual(await all('.glance h2, .glance h3'), ['v1 wins 3, v2 wins 10', `Falke, seed 5: ${x.total[0]} ${y.total[0]}`]);
+  assert.deepEqual(await all('.glance h2, .glance h3'), ['Taktik v1 wins 3, v2 wins 10', `Falke, seed 5: ${x.total[0]} ${y.total[0]}`]);
   assert.deepEqual(await all('.against li'), ['Sprint 2 4', 'Marge 0 4', 'Falke 1 2']);
   const earned = ({ winner, profit }) => (winner === 0 ? `+${profit}` : '0');
   const shown = await page.evaluate('[...document.querySelectorAll(".changed li[class]:not(.heading)")].map((row) => [row.className, ...[...row.querySelectorAll("em, b")].map((cell) => cell.textContent)])');

@@ -106,13 +106,13 @@ export const winsInALine = ({ duels, versions: [older, newer], x, y }) => html`$
 /** The comparison in one panel: wins against each rival, then one duel's changed orders, a line each, with what both versions earned on them. */
 export function changesAtAGlance({ duels, versions: [older, newer], x, y }, chosen) {
   const [before, after] = [shortName(older, newer), shortName(newer, older)];
-  const title = `${before} wins ${x.wins}, ${after} wins ${y.wins}`;
+  const title = `${botLabel(older)} wins ${x.wins}, ${after} wins ${y.wins}`;
   const each = duels.length / 3;
   const wins = (version, slot) => duels.slice(slot * each, (slot + 1) * each).filter((duel) => duel[version].winner === 0).length;
   const { rival, seed, x: was, y: is, changes } = duels[chosen];
   const cell = (step, version) => html`<b class="${earned(step) > 0 ? version : ''}">${signed(earned(step))}</b>`;
   const playings = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
-  return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>${older.name === newer.name && `${older.name}: `}same 3 opponents, same ${plural(each, 'seed')}</p>
+  return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>${older.name === newer.name ? 'Versions' : 'Both'} on the same 3 opponents, ${plural(each, 'seed')}</p>
     <ul class="against">${[0, 1, 2].map((slot) => html`<li>${portrait(duels[slot * each].rival)}<span>${botLabel(duels[slot * each].rival)}</span><b>${wins('x', slot)} ${icon('to')} ${wins('y', slot)}</b></li>`)}</ul>
     <h3>${botLabel(rival)}, seed ${seed}: ${was.total[0]} ${icon('to')} ${is.total[0]}</h3><p>${plural(changes.length, 'order')} changed, ${turnedInto(was, is)}</p>
     <div class="waybill" style="--n:${Math.max(...playings.map((group) => group.length), 1)}"><div class="changed">${playings.map((group, i) => html`<ol><li class="heading"><span>Playing ${i + 1}</span><span>${before}</span><span>${after}</span></li>
