@@ -27,7 +27,7 @@ export function startApp(main, header) {
     state: { seed: FIRST_DUEL.seed, bots: FIRST_DUEL.bots, duel: null, step: 0 },
     settings: {
       league: { first: 1, count: 100, mine: false },
-      compare: { versions: ['taktik-1', 'taktik-2'], rivals: ['sprint', 'marge', 'falke'], first: 1, count: 5, duel: null },
+      compare: { versions: ['taktik-1', 'taktik-2'], rivals: ['sprint', 'marge', 'falke'], first: 1, count: 20, duel: null },
       draft: { source: null, name: 'My bot', rival: 'marge' },
     },
     botChoices: () => [...BUILT_IN_BOTS.map((bot) => ({ id: bot.id, label: botLabel(bot) })), ...savedBots().map((bot) => ({ id: bot.id, label: `${bot.name} v${bot.version}`, mine: true }))],

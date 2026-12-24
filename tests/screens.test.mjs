@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { botById, botLabel } from '../game/ten-built-in-bots.js';
+import { seedsFrom } from '../game/round-robin-leaderboard.js';
 import { runDuel } from '../game/thirty-orders-played-twice.js';
 import { compareVersions } from '../game/two-versions-on-the-same-seeds.js';
 import { playOutChange } from '../game/why-an-order-was-won-or-lost.js';
@@ -136,12 +137,13 @@ test('the leaderboard adds up, and a square opens its duel', async () => {
 
 test('the score sheets are the engine\'s, filled where the duel was won, and the total line adds up for every duel', async () => {
   await open('compare');
-  const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), [1, 2, 3, 4, 5]);
+  const { duels, changed } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), seedsFrom(1, 20));
   const cells = await page.evaluate('[...document.querySelectorAll(".seeds button")].map((seed) => [...seed.querySelectorAll("b")].map((cell) => [Number(cell.textContent), cell.className]))');
   assert.deepEqual(cells, duels.map(({ x, y }) => [x, y].map(({ total, winner }) => [total[0], { 0: 'won', null: 'drawn' }[winner] ?? ''])));
-  assert.deepEqual(await all('.wins'), ['Wins 2 4', 'Wins 0 4', 'Wins 1 2']);
+  assert.deepEqual(await all('.wins'), ['Wins 4 16', 'Wins 2 16', 'Wins 1 2']);
   const mean = (version) => (duels.reduce((sum, duel) => sum + duel[version].total[0], 0) / duels.length).toFixed(0);
-  assert.equal(await text('.compare [data-part="head"] p'), `Average ${mean('x')} ${mean('y')}. 363 orders changed: 165 by v2's choice, 198 as a knock-on.`);
+  assert.equal(await text('.compare [data-part="head"] p'), `Average ${mean('x')} ${mean('y')}. 1,394 orders changed: 631 by v2's choice, 763 as a knock-on.`);
+  assert.equal(changed.length, 1394);
   for (let duel = 0; duel < duels.length; duel += 1) {
     await page.click(`[data-pick="${duel}"]`);
     const [before, lost, won, after] = (await text('.sum')).match(/\d+/g).map(Number);
@@ -150,23 +152,23 @@ test('the score sheets are the engine\'s, filled where the duel was won, and the
 });
 
 test('beside the table stands the same comparison, with every changed order of one duel', async () => {
-  const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), [1, 2, 3, 4, 5]);
-  const { changes, x, y } = duels.at(-1);
+  const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), seedsFrom(1, 20));
+  const { changes, x, y } = duels[14];
   await open('leaderboard');
-  assert.deepEqual(await all('.glance h2, .glance h3'), ['Taktik v1 wins 3, v2 wins 10', `Falke, seed 5: ${x.total[0]} ${y.total[0]}`]);
-  assert.deepEqual(await all('.against li'), ['Sprint 2 4', 'Marge 0 4', 'Falke 1 2']);
+  assert.deepEqual(await all('.glance h2, .glance h3'), ['Taktik v1 wins 7, v2 wins 34', `Sprint, seed 15: ${x.total[0]} ${y.total[0]}`]);
+  assert.deepEqual(await all('.against li'), ['Sprint 4 16', 'Marge 2 16', 'Falke 1 2']);
   const earned = ({ winner, profit }) => (winner === 0 ? `+${profit}` : '0');
   const shown = await page.evaluate('[...document.querySelectorAll(".changed li[class]:not(.heading)")].map((row) => [row.className, ...[...row.querySelectorAll("em, b")].map((cell) => cell.textContent)])');
   assert.deepEqual(shown, changes.map(({ before, after, cause }) => [cause, `${before.order}`, earned(before), earned(after)]));
   const [was, lost, won, is] = /(\d+) − (\d+) \+ (\d+) = (\d+)$/.exec(await text('.glance .sum')).slice(1).map(Number);
   assert.deepEqual([was - lost + won, is], [is, y.total[0]]);
   await page.click('.changed button');
-  await page.until('location.hash.startsWith("#/replay?seed=5&a=taktik-2&b=falke")');
+  await page.until('location.hash.startsWith("#/replay?seed=15&a=taktik-2&b=sprint")');
 });
 
 test('the comparison follows the picked duel, and a changed order opens its replay', async () => {
   await open('compare');
-  assert.match(await text('.compare h2'), /^Falke, seed 5: 19 orders changed/);
+  assert.match(await text('.compare h2'), /^Sprint, seed 15: 16 orders changed/);
   await page.click('[data-pick="0"]');
   assert.match(await text('.compare h2'), /^Sprint, seed 1:/);
   const count = Number(/(\d+) orders? changed/.exec(await text('.compare h2'))[1]);

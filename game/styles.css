@@ -239,7 +239,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league [data-part="foot"] h2 { margin: 1.4rem 0 0.4rem; font-size: 2rem; }
 
 /* What a new version changed, in one panel */
-.glance > p { font-size: 1.65rem; line-height: 2rem; white-space: nowrap; }
+.glance > p { font-size: 1.6rem; line-height: 2rem; white-space: nowrap; }
 .against { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 0.25rem 0 0.2rem; list-style: none; }
 .against li { display: grid; grid-template-columns: auto auto; column-gap: 0.3rem; align-items: center; }
 .against .portrait { grid-row: 1 / 3; width: 4rem; margin-left: -0.3rem; }
@@ -250,7 +250,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .changed { display: grid; grid-template-columns: 1fr 1fr; }
 .changed ol { list-style: none; }
 .changed ol + ol { border-left: 0.1rem solid var(--ink); }
-.changed li > button, .changed .heading { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: stretch; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: clamp(1rem, 17rem / var(--n), 1.8rem); line-height: clamp(1.1rem, 23.4rem / var(--n), 2.2rem); text-align: center; }
+.changed li > button, .changed .heading { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: stretch; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: clamp(1rem, 17.5rem / var(--n), 2.1rem); line-height: clamp(1.1rem, 23.2rem / var(--n), 2.9rem); text-align: center; }
 .changed .heading { color: var(--quiet); font-size: 1.45rem; line-height: 1.75rem; white-space: nowrap; }
 .changed li + li { border-top: 0.08rem solid var(--line); }
 .changed em { background: #a7b4af; font-style: normal; font-weight: 700; }
@@ -382,6 +382,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .doors a + a, .reason + .reason { border-left: 0; }
   .reason { font-size: 1.25rem; line-height: 1.45; }
   .glance { margin-top: 1.4rem; }
+  .against { grid-template-columns: repeat(auto-fill, minmax(9.8rem, 1fr)); }
   .wide, .chart, [data-part="changes"] { position: relative; overflow-x: auto; }
   .versions-side { position: sticky; left: -0.8rem; z-index: 1; width: 12.4rem; margin-left: -0.8rem; padding-left: 0.8rem; background: var(--paper); }
   .playing { flex-basis: auto; grid-auto-columns: minmax(3rem, 1fr); }

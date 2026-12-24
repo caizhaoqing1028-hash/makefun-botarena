@@ -21,8 +21,8 @@ export function paint(element, markup) {
   element.innerHTML = text;
 }
 
-export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 export const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+export const plural = (count, one, many = `${one}s`) => `${grouped(count)} ${count === 1 ? one : many}`;
 export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 export const sideName = (log, side) => botLabel(log.bots[side]);
 export const SIDE = ['a', 'b'];

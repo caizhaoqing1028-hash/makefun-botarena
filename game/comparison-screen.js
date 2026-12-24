@@ -2,7 +2,7 @@
 import { seedsFrom } from './round-robin-leaderboard.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { VERSION_NOTES, botLabel } from './ten-built-in-bots.js';
-import { html, icon, paint, plural, portrait, signed } from './page-parts.js';
+import { grouped, html, icon, paint, plural, portrait, signed } from './page-parts.js';
 
 export function openComparison(root, app) {
   const { compare } = app.settings;
@@ -76,7 +76,7 @@ function verdict({ versions: [older, newer], x, y }) {
 function noteFor({ versions: [older, newer], changed, x, y }) {
   if (changed.length === 0) return 'The same rivals, seeds and orders, and every order ended the same.';
   const chosen = changed.filter((change) => change.cause === 'direct').length;
-  return html`Average ${x.average.toFixed(0)} ${icon('to')} ${y.average.toFixed(0)}. ${plural(changed.length, 'order')} changed: ${chosen} by ${shortName(newer, older)}'s choice, ${changed.length - chosen} as a knock-on.`;
+  return html`Average ${x.average.toFixed(0)} ${icon('to')} ${y.average.toFixed(0)}. ${plural(changed.length, 'order')} changed: ${grouped(chosen)} by ${shortName(newer, older)}'s choice, ${grouped(changed.length - chosen)} as a knock-on.`;
 }
 
 /** What the newer version does otherwise, where that is known: the built-in ones say it, a typed one is asked nothing. */
