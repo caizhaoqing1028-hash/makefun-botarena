@@ -5,23 +5,23 @@ import { botById, botLabel } from '../game/ten-built-in-bots.js';
 import { seedsFrom } from '../game/round-robin-leaderboard.js';
 import { runDuel } from '../game/thirty-orders-played-twice.js';
 import { compareVersions } from '../game/two-versions-on-the-same-seeds.js';
-import { playOutChange } from '../game/why-an-order-was-won-or-lost.js';
+import { playOutChange, winningBid } from '../game/why-an-order-was-won-or-lost.js';
 import { all, close, hash, nothingOdd, open, page, shows, SHOWN, text } from './open-page.mjs';
 
 after(close);
 
 test('the arena steps, plays with sealed bids, and follows the keyboard', async () => {
   await open(`arena?${SHOWN}&step=45`);
-  assert.equal(await text('.order-line h1'), 'Playing 2, order 15 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 2 of 2, order 15 of 30');
   assert.equal(await hash(), 'A22C51FF');
   assert.deepEqual(await all('.truck .figure b'), ['9 < 19 ≤ 25', '125', '20', '9 < 18 ≤ 25', '119 + 9 = 128', '8 − 3 = 5']);
   assert.equal(await text('.verdict'), 'Marge wins: 18 is lower than 19');
   await page.click('[data-action="next"]');
-  assert.equal(await text('.order-line h1'), 'Playing 2, order 16 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 2 of 2, order 16 of 30');
   await page.press('ArrowLeft');
-  assert.equal(await text('.order-line h1'), 'Playing 2, order 15 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 2 of 2, order 15 of 30');
   await page.click('.cell[data-step="0"]');
-  assert.equal(await text('.order-line h1'), 'Playing 1, order 1 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 1 of 2, order 1 of 30');
   await page.click('[data-action="play"]');
   await page.until('document.querySelectorAll(".envelope").length === 2');
   assert.deepEqual(await all('.flag'), [], 'no bid shows while the bids are sealed');
@@ -29,7 +29,7 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   await page.press(' ');
   assert.equal(await text('[data-action="play"]'), 'Play');
   await page.press('End');
-  assert.equal(await text('.order-line h1'), 'Playing 2, order 30 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 2 of 2, order 30 of 30');
   assert.match(await page.evaluate('location.hash'), /seed=943&a=taktik-2&b=marge&step=60/);
 });
 
@@ -83,28 +83,53 @@ test('the seed and the bots can be changed, and a wrong seed says so', async () 
 test('the replay explains an order, tries other bids, and finds the turning point', async () => {
   await open(`replay?${SHOWN}&step=1`);
   await page.click('[data-action="turn"]');
-  assert.deepEqual(await all('.headline > *'), ['Order 11, playing 2: Taktik v2 lost on equal bids', '18 would have won it, and the duel 173 to 146']);
+  assert.deepEqual(await all('.headline > *'), ['Order 11, playing 2: Taktik v2 lost on equal bids to seat 1', '18 would have won it, and the duel 173 to 146']);
   await page.click('.ledger .bid.a [aria-label="One point less"]');
   assert.equal(await text('.headline p'), 'With 18 it wins +9, and the duel ends 173 to 146');
   await page.press('ArrowRight');
   assert.match(await text('.headline h1'), /^Order 12, playing 2/);
   await page.click('[data-action="arena"]');
-  assert.equal(await text('.order-line h1'), 'Playing 2, order 12 of 30');
+  assert.equal(await text('.order-line h1'), 'Playing 2 of 2, order 12 of 30');
 });
 
-test('the line over the orders is the lead the engine counted, and the dashed one the duel with the other bid', async () => {
-  const bots = [botById('taktik-2'), botById('marge')];
-  const { log, leads } = { log: runDuel(943, bots), leads: runDuel(943, bots).steps.map((step) => step.totalAfter[0] - step.totalAfter[1]) };
-  const other = playOutChange(log, bots, 40, 0, 18).after.steps.slice(40).map((step) => step.totalAfter[0] - step.totalAfter[1]);
-  const drawn = (kind) => page.evaluate(`[...document.querySelectorAll('.lead .${kind}')].flatMap((path) => path.getAttribute('d').match(/V[\\d.]+/g).map((height) => Number(height.slice(1))))`);
-  const heights = (list, all) => { const [top, bottom] = [Math.max(...all), Math.min(...all)]; return list.map((lead) => Number((((top - lead) / (top - bottom)) * 100).toFixed(2))); };
+test('under the ruler stand all 60 orders: a box a unit, in the colour of who won, the ones to come pale', async () => {
+  const { steps } = runDuel(943, [botById('taktik-2'), botById('marge')]);
+  const colour = (step, i) => (i >= 45 ? 'later' : ['a', 'b'][step.winner] ?? 'nobody');
   await open(`arena?${SHOWN}&step=45`);
-  assert.deepEqual(await drawn('line'), heights(leads.slice(0, 45), leads));
+  const stacks = await page.evaluate(`[...document.querySelectorAll('.stacks .cell')].map((cell) => {
+    const [width, height] = getComputedStyle(cell).backgroundSize.split(' ');
+    return [cell.classList[1], Number(cell.style.getPropertyValue('--n')), parseFloat(height) / parseFloat(getComputedStyle(document.documentElement).fontSize)];
+  })`);
+  assert.deepEqual(stacks.map(([side, boxes]) => [side, boxes]), steps.map((step, i) => [colour(step, i), step.size]));
+  const box = stacks[0][2] / steps[0].size;
+  for (const [, boxes, height] of stacks) assert.ok(Math.abs(height - boxes * box) < 0.02, `${boxes} boxes stand ${height} high`);
+  assert.deepEqual(stacks.slice(0, 30).map(([, boxes]) => boxes), stacks.slice(30).map(([, boxes]) => boxes), 'both playings show the same orders');
+  assert.deepEqual(await all('.strip-points'), ['98 : 61', '27 : 67']);
+  assert.equal(await text('.stacks .now'), '15');
+});
+
+test('the line on the replay is the lead the engine counted, and the dashed one the duel with the other bid', async () => {
+  const bots = [botById('taktik-2'), botById('marge')];
+  const log = runDuel(943, bots);
+  const lead = ({ totalAfter: [a, b] }) => a - b;
+  const leads = log.steps.map(lead);
+  const change = playOutChange(log, bots, 40, 0, 18).after;
+  const other = change.steps.slice(40).map(lead);
+  const [top, bottom] = [Math.max(...leads, ...other), Math.min(...leads, ...other)];
+  const points = (list, from) => list.flatMap((one, i) => [Number((((top - one) / (top - bottom)) * 100).toFixed(2)), from + i + 1]);
+  const drawn = (kind) => page.evaluate(`document.querySelector('.lead .${kind}').getAttribute('d').match(/[VH][\\d.]+/g).map((move) => Number(move.slice(1)))`);
   await open(`replay?${SHOWN}&step=41`);
-  assert.deepEqual(await drawn('line'), heights(leads, [...leads, ...other]));
-  assert.deepEqual(await drawn('apart'), heights(other, [...leads, ...other]));
-  assert.equal(await text('.strip-name .a'), 'Dashed: the lead with 18');
-  assert.equal(other.at(-1), 173 - 146);
+  assert.deepEqual(await drawn('line'), points(leads, 0));
+  assert.deepEqual(await drawn('apart'), points(other, 40));
+  assert.deepEqual(await all('.ends p'), [`With 18 ${change.total.join(' : ')}`, `As played ${log.total.join(' : ')}`]);
+  assert.equal(await text('.controls .step'), 'Step 41 of 60');
+  const places = await page.evaluate(`(() => { const [line, now] = ['.lead', '.band .now'].map((one) => document.querySelector(one).getBoundingClientRect()); return [(now.left + now.width / 2 - line.left) / line.width * 60, document.querySelector('.lead .here').getAttribute('x')]; })()`);
+  assert.ok(Math.abs(places[0] - 40.5) < 0.1 && places[1] === '40', `the open order stands under its place on the line: ${places}`);
+  await page.click('.band .cell[data-step="8"]');
+  assert.match(await text('.headline h1'), /^Order 9, playing 1/);
+  const stuck = log.steps.findIndex((step) => winningBid(step, 1 - (step.winner ?? log.winner)).blocked);
+  await open(`replay?${SHOWN}&step=${stuck + 1}`);
+  assert.deepEqual([await all('.ends p'), await all('.lead .apart')], [['As played 160 : 161'], []], `no other bid could have won step ${stuck + 1}`);
 });
 
 test('the ledger on the replay is the log, line by line', async () => {

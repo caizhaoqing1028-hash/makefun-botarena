@@ -23,8 +23,8 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 
 | Screen | What it is for |
 | --- | --- |
-| Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. The line below it shows who leads after every order. |
-| Replay | Any order of a finished duel as the log has it, line by line, with buttons to try another bid: the one that would have won it, and how the duel would have gone on from there. |
+| Arena | One order at a time: both bids sealed, then open. The ruler adds the order up: cost, bids, ceiling, profit. Below it stand all 60 orders as stacks, a box a unit, in the colour of who won them. |
+| Replay | Any order of a finished duel as the log has it, line by line, with buttons to try another bid. The line shows who led after every order, and dashed how the duel would have gone on with the bid that would have won this one. |
 | Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. Beside the table, what a new version of a bot changed; below it, who beats whom. |
 | Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
 | Developer | Write a bot, run it, open any of its 60 orders, save versions, move duel logs in and out as JSON. |

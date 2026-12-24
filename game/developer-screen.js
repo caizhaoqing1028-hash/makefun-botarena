@@ -3,7 +3,8 @@ import { RULES } from './lowest-valid-bid-wins.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { STARTER_SOURCE, removeVersion, savedBots, saveVersion } from './save-versions-of-your-own-bot.js';
 import { BUILT_IN_BOTS, botLabel } from './ten-built-in-bots.js';
-import { html, orderStrip, paint, plural, portrait } from './page-parts.js';
+import { orderStacks } from './all-sixty-orders.js';
+import { html, paint, plural, portrait } from './page-parts.js';
 
 const FIELDS = [
   ['size', `units the order needs, ${RULES.size.join(' to ')}`],
@@ -57,7 +58,7 @@ export function openDeveloper(root, app) {
       const invalid = log.steps.filter((step) => !['valid', 'pass'].includes(step.checks[0]));
       paint(part('result'), html`<p class="outcome"><b>${log.winner === null ? 'Draw' : log.winner === 0 ? `${draft.name} wins` : `${draft.name} loses`} ${log.total.join(' to ')}</b> Seed ${log.seed}, log ${hash}. It won ${plural(mine, 'order')} of 60. <button data-action="watch">Replay this duel</button></p>
         ${invalid.length > 0 && html`<p class="problem">${plural(invalid.length, 'bid')} did not count. The first: ${invalid[0].bids[0]} at order ${invalid[0].order}, playing ${invalid[0].playing} (${explainCheck(invalid[0])}).</p>`}
-        <div class="waybill">${orderStrip(log, -1)}</div>`);
+        <div class="waybill">${orderStacks(log, -1, log.steps.length)}</div>`);
     } catch (error) {
       number(error.line);
       paint(part('result'), html`<p class="problem">${error.line ? `Line ${error.line}: ` : ''}${error.message}</p>`);

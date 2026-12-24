@@ -6,7 +6,8 @@ import { botById, botLabel } from './ten-built-in-bots.js';
 import { playComparison, winsInALine } from './comparison-screen.js';
 import { playLeague } from './leaderboard-screen.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
-import { capacitySum, cargo, grouped, html, icon, orderStrip, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
+import { orderStacks } from './all-sixty-orders.js';
+import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -51,7 +52,7 @@ export function openArena(root, app) {
     paint(part('order'), orderLine(log, at, sealed));
     paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
-    paint(part('strip'), orderStrip(log, at, { shown: at + (sealed ? 0 : 1) }));
+    paint(part('strip'), orderStacks(log, at, at + (sealed ? 0 : 1)));
     paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
     paint(part('before'), at === 0 ? html`<p>The first order</p>` : log.steps.slice(Math.max(0, at - 2), at).reverse().map((one) => earlier(log, one)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
@@ -131,7 +132,7 @@ function orderLine(log, at, sealed) {
   const step = log.steps[at];
   const over = at === log.steps.length - 1;
   const [text, side] = sealed ? ['Both bids are sealed', null] : over ? [result(log), log.winner] : [verdict(log, step), step.winner];
-  return html`<h1>Playing ${step.playing}, order ${step.order} of ${RULES.orders}</h1><p>${plural(step.size, 'unit')}, pays up to ${step.ceiling}</p><p class="verdict ${SIDE[side] ?? ''}">${text}</p>`;
+  return html`<h1>Playing ${step.playing} of 2, order ${step.order} of ${RULES.orders}</h1><p>${plural(step.size, 'unit')}, pays up to ${step.ceiling}</p><p class="verdict ${SIDE[side] ?? ''}">${text}</p>`;
 }
 
 function verdict(log, step) {
@@ -184,7 +185,7 @@ function doors(app, rows, report) {
   const places = [...new Set(app.state.bots)].filter(place).map((id) => `${botLabel(rows[place(id) - 1].bot)} ${place(id)}${{ 1: 'st', 2: 'nd', 3: 'rd' }[place(id)] ?? 'th'}`);
   const duels = (rows.length * (rows.length - 1)) / 2 * app.settings.league.count;
   return html`<a href="#/leaderboard"><b>Leaderboard</b> ${rows.length > 0 && `${rows.length} bots, ${grouped(duels)} duels: ${places.join(', ') || `${botLabel(rows[0].bot)} leads`}`}</a>
-    <a href="#/compare"><b>Versions</b> ${report && winsInALine(report)}</a>`;
+    <a href="#/compare"><b>Compare</b> ${report && winsInALine(report)}</a>`;
 }
 
 /** An order before this one: both bids, and who won it for how much. */

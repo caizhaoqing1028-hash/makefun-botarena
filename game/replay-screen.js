@@ -2,16 +2,18 @@
 import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { playOutChange, winningBid } from './why-an-order-was-won-or-lost.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
+import { leadChart } from './all-sixty-orders.js';
 import { botById } from './ten-built-in-bots.js';
-import { html, icon, orderStrip, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
+import { html, icon, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
   root.innerHTML = String(html`<section class="replay">
     <div class="headline" data-part="headline"></div>
     <div data-part="ruler"></div>
-    <div class="waybill"><div class="wide" data-part="ledger"></div><div class="reasons" data-part="reasons"></div><div data-part="strip"></div></div>
+    <div class="waybill"><div class="wide" data-part="ledger"></div><div class="wide" data-part="chart"></div></div>
     <div class="controls" data-part="controls"></div>
+    <div class="waybill reasons" data-part="reasons"></div>
     <div data-part="import"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -31,7 +33,7 @@ export function openReplay(root, app) {
     paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
     paint(part('ledger'), ledger(duel, at, trial));
     paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side)));
-    paint(part('strip'), orderStrip(log, at, { marked: duel.turningPoint?.step, other: change }));
+    paint(part('chart'), leadChart(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
     paint(part('import'), duel.checks ? importReport(duel) : null);
   }
@@ -70,7 +72,7 @@ function whatHappened(log, step) {
   if (step.checks[loser] === 'pass') return `${place}: ${name} ${step.size > step.capacityBefore[loser] ? 'had no room' : 'passed'}`;
   if (step.checks[loser] !== 'valid') return `${place}: ${name}'s bid was ${reasonFor(step.checks[loser])}`;
   const gap = step.bids[loser] - step.bids[step.winner];
-  return `${place}: ${name} lost ${gap === 0 ? 'on equal bids' : `by ${plural(gap, 'point')}`}`;
+  return `${place}: ${name} lost ${gap === 0 ? `on equal bids to seat ${RULES.tieGoesToSeat}` : `by ${plural(gap, 'point')}`}`;
 }
 
 /** From one side: the bid that would have won, played on to the end of the duel by the engine. */
@@ -154,10 +156,10 @@ function missed(step, side, needed, instead) {
 function controls(at, { log, turningPoint }) {
   const end = at === log.steps.length - 1;
   const button = (action, name, off) => html`<button data-action="${action}" aria-label="${name}" title="${name}"${off ? html` disabled` : ''}>${icon(action)}</button>`;
-  return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}${button('next', 'Step forward', end)}${button('last', 'Last order', end)}
+  return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<b class="step">Step ${at + 1} of ${log.steps.length}</b>
     ${turningPoint && html`<button${at === turningPoint.step ? html` class="main"` : ''} data-action="turn" title="${turnTitle(log, turningPoint)}">Turning point: order ${log.steps[turningPoint.step].order}, playing ${log.steps[turningPoint.step].playing}</button>`}
     <button data-action="arena">Watch it live</button>
-    <span class="legend">Final score <b class="a">${log.total[0]}</b> : <b class="b">${log.total[1]}</b></span><button data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
+    <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }
 
 function turnTitle(log, { side, bid, gain }) {
