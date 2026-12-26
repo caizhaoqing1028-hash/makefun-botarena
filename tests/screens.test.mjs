@@ -195,9 +195,7 @@ test('the leaderboard has wins, draws, losses, points and averages, they add up,
   });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
   await open(`arena?${SHOWN}`);
-  await page.until('document.querySelectorAll(".doors small").length === 2');
-  assert.deepEqual(await all('.doors a'), ['Leaderboard 1st Taktik v2 2nd Marge of 10 bots', 'Compare Taktik v1 wins 7 Taktik v2 wins 34 of the same 60 duels'], 'the arena names both places and both versions');
-  await page.click('.doors a');
+  await page.click('nav a[href="#/leaderboard"]');
   await page.until('document.querySelector(".places") !== null');
   await page.fill('[name="count"]', '3');
   await shows('.label p', '135');
@@ -313,7 +311,7 @@ test('the longest name a typed bot can have stays inside its panels, in a wide w
     for (const pair of [`a=${encodeURIComponent(id)}&b=zufall`, `a=zufall&b=${encodeURIComponent(id)}`]) {
       await open(`arena?seed=943&${pair}&step=1`);
       assert.ok((await all('.contract tbody th')).includes('WWWWMMMMWWWWMMMM v12'));
-      const over = await page.evaluate('[document.scrollingElement, ...document.querySelectorAll(".contract, .doors a, .board, .strip")].filter((panel) => panel.scrollWidth > panel.clientWidth + 1).map((panel) => panel.className || panel.tagName)');
+      const over = await page.evaluate('[document.scrollingElement, ...document.querySelectorAll(".contract, .board, .strip")].filter((panel) => panel.scrollWidth > panel.clientWidth + 1).map((panel) => panel.className || panel.tagName)');
       assert.deepEqual([width, pair, over], [width, pair, []]);
     }
   }

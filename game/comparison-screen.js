@@ -100,9 +100,6 @@ function rivalCard(app, { duels, versions: [older, newer] }, slot, chosen) {
   </section>`;
 }
 
-/** The comparison in short: how many of the same duels either version won. */
-export const winsOfBoth = ({ duels, versions, x, y }) => html`${[x, y].map(({ wins }, i) => html` <b>${botLabel(versions[i]).length > 12 ? shortName(versions[i], versions[1 - i]) : botLabel(versions[i])} wins ${wins}</b>`)} <small>of the same ${plural(duels.length, 'duel')}</small>`;
-
 /** What a version did with an order, in two or three words. */
 function inShort(step) {
   const [bid] = step.bids;

@@ -1,10 +1,7 @@
 // The live duel: one order at a time, first both bids sealed, then open.
 import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { RANGES, viewFromLog } from './bot-interface.js';
-import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
-import { botById, botLabel } from './ten-built-in-bots.js';
-import { playComparison, winsOfBoth } from './comparison-screen.js';
-import { playLeague } from './leaderboard-screen.js';
+import { botById } from './ten-built-in-bots.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
 import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName } from './page-parts.js';
@@ -37,7 +34,7 @@ export function openArena(root, app) {
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
     <div class="waybill" data-part="strip"></div>
-    <div class="behind"><div class="contract" data-part="contract"></div><div class="doors" data-part="doors"></div></div>
+    <div class="contract" data-part="contract"></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -52,17 +49,6 @@ export function openArena(root, app) {
     paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
     paint(part('contract'), contract(log, step, sealed));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
-  }
-
-  /** What stands behind this duel: both bots' places in the league, and what the newer version of a bot won. */
-  const lines = [oneAtATime(), oneAtATime()];
-  async function standing() {
-    paint(part('doors'), doors(app, [], null));
-    await new Promise((painted) => setTimeout(painted, 30)); // the duel first
-    try {
-      const [rows, report] = await Promise.all([playLeague(lines[0], app), playComparison(lines[1], app, app.settings.compare)]);
-      if (part('doors')) paint(part('doors'), doors(app, rows, report));
-    } catch { /* a typed bot that fails says so on the screen that shows it */ }
   }
 
   const wait = (ms) => { timer = setTimeout(tick, ms / SPEEDS[speed]); };
@@ -120,7 +106,7 @@ export function openArena(root, app) {
     app.chooseBot(Number(event.target.dataset.side), event.target.value);
   };
   draw();
-  return { draw, ready: standing(), stop() { pause(); lines.forEach((line) => line.stop()); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
+  return { draw, stop: pause, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
 /** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
@@ -188,22 +174,11 @@ function lowest(step, side) {
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
   const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
-  return html`<h2>Bot<br> interface</h2>
+  return html`<h2>Bot interface</h2>
     <table${luck && html` class="luck"`}><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}<span>${luck && ', random'}</span>)<span>: number | null</span></th></tr></thead>
       <tbody><tr class="range"><th scope="row">range</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
         ${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
 }
-
-/** The way to the two tables, each with its result: where both bots stand, and what both versions won. */
-function doors(app, rows, report) {
-  const placed = app.state.bots.map((id, side) => ({ side, place: rows.findIndex((row) => row.bot.id === id) + 1 }))
-    .filter(({ place }, side, both) => place > 0 && (side === 0 || place !== both[0].place)).sort((p, q) => p.place - q.place);
-  const places = placed.length > 0 ? placed.map(({ side, place }) => html` <b class="${SIDE[side]}">${nth(place)} ${botLabel(rows[place - 1].bot)}</b>`) : rows.slice(0, 1).map(({ bot }) => html` <b>1st ${botLabel(bot)}</b>`);
-  return html`<a href="#/leaderboard"><span>Leaderboard</span>${places}${rows.length > 0 && html` <small>of ${rows.length} bots</small>`}</a>
-    <a href="#/compare"><span>Compare</span>${report && winsOfBoth(report)}</a>`;
-}
-
-const nth = (place) => `${place}${(place % 100 - place % 10 !== 10 && { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10]) || 'th'}`;
 
 const envelope = () => html`<svg class="envelope" viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="3"/><path d="M3 4l27 20L57 4"/></svg>`;
 
