@@ -252,15 +252,19 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league tbody { border: 0.14rem solid var(--ink); }
 .league tbody tr { border-top: 0.1rem solid var(--ink); background: var(--paper); }
 .league tbody td, .league tbody th { padding: 0 0.3rem; white-space: nowrap; font-weight: 700; }
-.places tbody td, .places tbody th { height: clamp(2.2rem, 31.6rem / var(--bots), 3.16rem); font-size: min(2.1rem, 27rem / var(--bots)); }
-.places .portrait { width: clamp(2rem, 24.5rem / var(--bots), 2.45rem); margin: 0 0.35rem 0 0; vertical-align: -0.8rem; }
+.places tbody td, .places tbody th { height: clamp(2.2rem, 28.2rem / var(--bots), 2.82rem); font-size: min(2.1rem, 27rem / var(--bots)); line-height: 1; }
+.places .portrait { width: clamp(1.9rem, 24rem / var(--bots), 2.4rem); margin: 0 0.35rem 0 0; vertical-align: -0.75rem; }
 .places .rank, .places .less { color: var(--quiet); font-weight: 400; }
 .places .rank { font-size: 1.5rem; }
 .places .less { font-size: 1.6rem; }
 .places .points { position: sticky; right: 0; background: var(--floor); } /* stays in sight when the table is wider than its place */
 .places tbody .points { background: var(--label); }
-.standings [data-part="sum"] { padding-top: 0.35rem; font-size: 1.85rem; line-height: 2.2rem; white-space: nowrap; }
-.standings [data-part="sum"] span { display: block; }
+.standings p, .glance > p { font-size: 1.85rem; line-height: 2.2rem; white-space: nowrap; }
+.standings [data-part="sum"], .glance table + p { padding-top: 0.3rem; }
+.league .leader { margin-top: 0.15rem; table-layout: fixed; }
+.leader td { height: 4.2rem; }
+.leader .versus button { display: grid; justify-items: center; align-content: center; font-size: 1.8rem; line-height: 1.75rem; }
+.leader .portrait { width: 2.2rem; }
 .places .average { font-weight: 400; }
 .meetings { width: 100%; }
 .meetings tbody td, .meetings tbody th { height: 2.6rem; font-size: 1.6rem; text-align: center; }
@@ -281,11 +285,11 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league [data-part="foot"] h2 { font-size: 2rem; }
 
 /* What a new version changed, in one panel */
-.glance > p { padding-top: 0.35rem; font-size: 1.75rem; line-height: 2.2rem; white-space: nowrap; }
-.glance > p span { display: block; }
+.more { display: block; margin-top: 0.4rem; padding: 0.55rem 0.9rem; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); font-size: 1.85rem; line-height: 2.2rem; font-weight: 600; text-align: center; text-decoration: none; }
+.more:hover { background: #fff3c4; }
 .turned { width: 100%; font-size: 1.92rem; line-height: 1; }
 .turned th, .turned td { white-space: nowrap; text-align: left; }
-.turned tbody th, .turned tbody td, .turned tfoot > tr > * { height: 3.16rem; padding: 0 0.4rem; }
+.turned tbody th, .turned tbody td, .turned tfoot > tr > * { height: 2.82rem; padding: 0 0.4rem; }
 .turned thead th { font-size: 1.5rem; }
 .turned thead span { display: block; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
 .turned tr > :last-child { text-align: right; font-weight: 700; }
@@ -296,7 +300,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league .turned tbody .older { background: #a9bdf1; font-weight: 600; }
 .league .turned tbody .newer { background: var(--a); color: #fff; font-weight: 600; }
 .league .turned .rival-line { background: #e3ebe7; }
-.turned .portrait { width: 2.45rem; margin: 0 0.4rem 0 0; vertical-align: -0.8rem; }
+.turned .portrait { width: 2.4rem; margin: 0 0.4rem 0 0; vertical-align: -0.75rem; }
 .turned .rival-line span { display: inline-block; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; vertical-align: -0.3em; line-height: 1.2; }
 .turned tfoot { border: 0.14rem solid var(--ink); background: var(--ink); color: #fff; }
 .turned small { font-size: 1.2rem; }
@@ -415,7 +419,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .contract h2 { position: static; }
   .contract thead th:first-child, .contract .range th { min-width: 0; }
   .contract table, .contract .luck { font-size: 0.95rem; }
-  .reason, .standings [data-part="sum"], .glance > p, .glance h2, .league h1 { white-space: normal; }
+  .reason, .standings p, .glance > p, .glance h2, .league h1 { white-space: normal; }
   .waybill > .reason + .reason { border-left: 0; }
   .reason { font-size: 1.25rem; line-height: 1.45; }
   .glance { margin-top: 1.4rem; }

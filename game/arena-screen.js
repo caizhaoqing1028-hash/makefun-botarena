@@ -107,7 +107,6 @@ export function openArena(root, app) {
       draw();
     },
     speed: () => { speed = (speed + 1) % SPEEDS.length; root.firstChild.style.setProperty('--speed', SPEEDS[speed]); draw(); },
-    replay: () => app.open('replay'),
     write: () => app.open('developer'),
     export: () => app.exportLog(),
     import: () => app.importLog(),
@@ -145,11 +144,11 @@ function verdict(log, step) {
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
-/** "1st of 10 bots", or nothing for a bot that does not play in the league. */
+/** "League: 1st of 10", or nothing for a bot that does not play in the league. */
 function placeIn(league, { id }) {
   const place = league.findIndex(({ bot }) => bot.id === id) + 1;
   const ending = (place % 100 - place % 10 !== 10 && { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10]) || 'th';
-  return place > 0 && `${place}${ending} of ${league.length} bots`;
+  return place > 0 && `League: ${place}${ending} of ${league.length}`;
 }
 
 /** A bot drives a truck: its name, place in the league, bid and score on the side, its capacity in the hold, its seat on the door. */
@@ -213,6 +212,6 @@ function controls(playing, at, log, speed) {
   return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}
     <button class="main" data-action="play">${icon(playing ? 'pause' : 'play')}${playing ? 'Pause' : 'Play'}</button>
     ${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<button data-action="speed" title="Playing speed">Speed ${speed}×</button>
-    <button data-action="replay">Replay and explain</button><button data-action="write">Write a bot</button>
+    <button data-action="write">Write a bot</button>
     <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }

@@ -10,7 +10,7 @@ export function openLeaderboard(root, app) {
   const line = oneAtATime();
   const second = oneAtATime();
   let report = null;
-  root.innerHTML = '<section class="league"><div class="two"><div class="standings"><div data-part="head"></div><div class="wide" data-part="table"></div><p data-part="sum"></p></div><div class="glance" data-part="news"></div></div><div data-part="foot"></div></section>';
+  root.innerHTML = '<section class="league"><div class="two"><div class="standings"><div data-part="head"></div><div class="wide" data-part="table"></div><div data-part="sum"></div></div><div class="glance" data-part="news"></div></div><div data-part="foot"></div></section>';
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
 
   async function draw() {
@@ -24,9 +24,10 @@ export function openLeaderboard(root, app) {
     }
     const [top] = rows;
     paint(part('head'), html`<h1>Round robin: ${botLabel(top.bot)} leads</h1>`);
-    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th class="points" title="3 for a win, 1 for a draw">Points</th><th title="Average score of a duel">Avg</th></tr></thead>
+    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">${rows.length} bots</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th class="points" title="3 for a win, 1 for a draw">Points</th><th title="Average score of a duel">Avg</th></tr></thead>
       <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td class="less">${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td class="average">${row.average.toFixed(0)}</td></tr>`)}</tbody></table>`);
-    paint(part('sum'), html`<span>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</span> <span>${whoBeats(rows)}</span>`);
+    paint(part('sum'), html`<p>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</p><p>Its ${top.wins} wins, of ${seeds.length} duels against each:</p>
+      <table class="leader"><tbody><tr>${rows.slice(1).map(({ bot }) => meeting(top, bot, ({ wins }) => html`${portrait(bot)}${wins}`))}</tr></tbody></table>`);
     paint(part('foot'), html`<p>Press a square to watch the first of its duels.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
       <h2>Duels won of ${seeds.length} against each</h2><div class="wide"><table class="meetings" style="--bots:${rows.length}"><thead><tr><th class="name">Bot</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}<th>All</th></tr></thead>
@@ -76,13 +77,4 @@ function meeting(row, rival, say) {
   const share = (wins + draws / 2) / (wins + draws + losses);
   const mood = share > 0.5 ? 'up' : share < 0.5 ? 'down' : 'even';
   return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${say(row.against[rival.id])}</button></td>`;
-}
-
-/** The table's own story: who beats the leader. */
-function whoBeats(rows) {
-  const { bot: leader } = rows[0];
-  const better = rows.slice(1).map((row) => ({ bot: row.bot, ...row.against[leader.id] })).filter(({ wins, losses }) => wins > losses).sort((p, q) => q.wins - q.losses - (p.wins - p.losses));
-  if (better.length === 0) return `Nobody beats ${botLabel(leader)}`;
-  const [{ bot, wins, losses }] = better;
-  return better.length === 1 ? `Only ${botLabel(bot)} beats ${botLabel(leader)}, ${wins} to ${losses}` : `${better.length} bots beat ${botLabel(leader)}, ${botLabel(bot)} by ${wins} to ${losses}`;
 }
