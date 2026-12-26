@@ -1,6 +1,6 @@
 // The live duel: one order at a time, first both bids sealed, then open.
 import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
-import { viewFromLog } from './bot-interface.js';
+import { RANGES, viewFromLog } from './bot-interface.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById, botLabel } from './ten-built-in-bots.js';
 import { playComparison, winsOfBoth } from './comparison-screen.js';
@@ -175,9 +175,10 @@ function lowest(step, side) {
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
   const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
-  return html`<h2>Bot interface</h2><p>Sealed bids: the lowest valid one wins, seat ${RULES.tieGoesToSeat} if equal</p>
-    <table><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}${luck && ', random'})<span>: number | null</span></th></tr></thead>
-      <tbody>${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
+  return html`<h2>Bot interface</h2><p>Lowest valid sealed bid wins, seat ${RULES.tieGoesToSeat} if equal, nobody if none</p>
+    <table${luck && html` class="luck"`}><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}<span>${luck && ', random'}</span>)<span>: number | null</span></th></tr></thead>
+      <tbody><tr class="range"><th scope="row">from–to</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
+        ${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
 }
 
 /** The way to the two tables, each with its result: where both bots stand, and what both versions won. */

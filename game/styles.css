@@ -73,7 +73,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .order-line > * { white-space: nowrap; }
 .order-line h1 { font-size: 1.85rem; line-height: 1.1; }
 .order-line p { font-size: 1.5rem; line-height: 1; }
-.order-line .verdict { margin-left: auto; color: var(--side, var(--ink)); font-size: 1.85rem; line-height: 1.1; font-weight: 700; }
+.order-line .verdict { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; color: var(--side, var(--ink)); font-size: 1.85rem; line-height: 1.1; font-weight: 700; }
 .trucks { position: relative; display: flex; justify-content: space-between; }
 .trucks::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -13.9rem; width: 100vw; height: 31.25rem; margin-left: -50vw; background: linear-gradient(transparent 84%, var(--floor) 96%), url(art/yard.webp) 50% 0 / 162.5rem 100% repeat-x; } /* the depot's yard, from the wall behind the trucks to the rule in front */
 .truck { position: relative; width: 36.75rem; height: 13.4rem; }
@@ -119,24 +119,26 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .hold .figure i { color: #c4d0cb; }
 
 /* Behind the duel: the bot interface with this order's values in it, and the doors to the two tables */
-.behind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem; margin-top: 0.15rem; }
-.contract { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 0.25rem 0.9rem 0.2rem; border-radius: 0.35rem; background: var(--ink); color: #fff; }
-.contract h2 { font-size: 1.5rem; line-height: 1.6rem; }
-.contract p { color: #c4d0cb; font-size: 1.3rem; line-height: 1.6rem; white-space: nowrap; }
+.behind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem; }
+.contract { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; min-width: 0; padding: 0.15rem 0.9rem 0.1rem; border-radius: 0.35rem; background: var(--ink); color: #fff; }
+.contract h2 { font-size: 1.45rem; line-height: 1.5rem; }
+.contract p { color: #c4d0cb; font-size: 1.25rem; line-height: 1.5rem; white-space: nowrap; }
 .contract table { width: 100%; font: 1.25rem/1 "Cascadia Code", Consolas, monospace; }
-.contract th, .contract td { height: 1.75rem; padding: 0; color: #c4d0cb; font-weight: 400; text-align: center; vertical-align: middle; white-space: nowrap; }
+.contract .luck { font-size: 1.05rem; }
+.contract th, .contract td { height: 1.4rem; padding: 0; color: #c4d0cb; font-weight: 400; text-align: center; vertical-align: middle; white-space: nowrap; }
 .contract thead th:first-child { padding-right: 0.7rem; text-align: right; }
 .contract thead b { color: var(--label); font-weight: 600; }
 .contract tbody th { width: 1%; text-align: left; }
-.contract tbody th span { display: inline-block; padding: 0.12rem 0.5rem 0.08rem; border-radius: 0.2rem; background: var(--side); color: #fff; font: 700 1.3rem/1.15 Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
+.contract tbody th span { display: block; width: max-content; max-width: 7.6rem; overflow: hidden; text-overflow: ellipsis; padding: 0.08rem 0.5rem 0.02rem; border-radius: 0.2rem; background: var(--side); color: #fff; font: 700 1.3rem/1.15 Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
 .contract td { font-size: 1.45rem; color: #fff; }
-.contract td:last-child { color: #c4d0cb; font-size: 1.25rem; }
+.contract .range > * { height: 1.3rem; color: #9db0a8; font-size: 1.15rem; text-align: center; }
+.contract td:last-child { color: #c4d0cb; font-size: 1.2rem; }
 .contract td:last-child b { color: #fff; font-size: 1.6rem; }
 .doors { display: grid; grid-template-columns: auto auto; gap: 0.45rem; }
 .doors a { display: grid; align-content: center; min-width: 12.4rem; padding: 0 0.8rem; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); text-decoration: none; white-space: nowrap; }
 .doors a:hover { background: #fff3c4; }
 .doors span { font-size: 1.35rem; line-height: 1.6rem; text-decoration: underline; text-underline-offset: 0.15em; }
-.doors b { color: var(--side); font-size: 1.65rem; line-height: 1.8rem; }
+.doors b { max-width: 15rem; overflow: hidden; text-overflow: ellipsis; color: var(--side); font-size: 1.65rem; line-height: 1.8rem; }
 .doors small { color: var(--quiet); font-size: 1.2rem; line-height: 1.4rem; }
 
 .ruler { display: block; width: 100%; overflow: visible; }
@@ -163,7 +165,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .strip-points b { color: var(--side); }
 .strip .total { border-top: 0.12rem solid var(--ink); }
 .cells { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 0.14rem; }
-.numbers { color: var(--quiet); font-size: 1rem; line-height: 1.35rem; text-align: center; }
+.numbers { color: var(--quiet); font-size: 1rem; line-height: 1.2rem; text-align: center; }
 .numbers .now { color: var(--ink); font-weight: 700; }
 .cell { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--quiet); font-size: 1rem; font-weight: 400; line-height: 1.05rem; }
 .cell.a { --fill: var(--a); --lid: #7390ee; }
@@ -196,7 +198,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .ends span { color: var(--ink); font-size: 2.3rem; }
 .ends b { color: var(--side); }
 .controls { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.controls button { font-size: 1.15rem; padding: 0 0.75rem; }
+.controls button { min-height: 2.2rem; font-size: 1.15rem; padding: 0 0.75rem; }
 .controls .step { align-self: center; padding: 0 0.6rem 0 0.4rem; font-size: 1.6rem; line-height: 1; white-space: nowrap; }
 .apart { margin-left: auto; }
 
@@ -296,8 +298,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .turned .subtotal { border-top: 0.12rem solid var(--ink); }
 .turned .subtotal th { font-weight: 400; }
 .turned .subtotal td { color: var(--ink); }
-.turned .total > * { font-weight: 700; }
-.turned .total .newer { color: #fff; }
+.outcome-line { padding: 0.1rem 0.38rem; font-size: min(1.85rem, calc(62rem / var(--long))); font-weight: 700; line-height: 2.5rem; white-space: nowrap; }
 .bots { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1.4rem; }
 .bots dd { align-self: center; }
 .bots dt { font-weight: 700; }
@@ -408,7 +409,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .reasons, .rivals, .developer { grid-template-columns: minmax(0, 1fr); }
   .behind, .two { grid-template-columns: minmax(0, 1fr); }
   .contract p { white-space: normal; }
-  .contract table { font-size: 0.95rem; }
+  .contract table, .contract .luck { font-size: 0.95rem; }
   .reason, .standings [data-part="sum"], .glance > p, .glance h2, .glance h3, .league h1 { white-space: normal; }
   .waybill > .reason + .reason { border-left: 0; }
   .reason { font-size: 1.25rem; line-height: 1.45; }
@@ -421,7 +422,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 }
 @media (max-width: 520px) {
   .truck { zoom: 0.7; }
-  .contract table { font-size: 0.85rem; }
+  .contract table, .contract .luck { font-size: 0.85rem; }
+  .contract tbody th span { max-width: 6.6rem; }
   .contract table span:not(tbody th span) { display: none; }
 }
 /* What an order changes moves into place: the bids, the points earned, the crates. Faster when the duel plays faster. */

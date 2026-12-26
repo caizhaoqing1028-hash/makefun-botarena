@@ -30,7 +30,7 @@ export function pointsByOrder(log, current, shown) {
       <div class="cells">${orderButtons(log, playing, current, { shown, inside })}</div>
       <p class="strip-points" title="Points in playing ${playing}">${last?.playing === playing && pair(last.scoreAfter)}</p>`;
   })}
-    <p class="strip-name">Points won on each order</p>
+    <p class="strip-name">Points won, – if nobody</p>
     <p class="cells numbers" aria-hidden="true">${Array.from({ length: RULES.orders }, (_, i) => html`<span${i + 1 === log.steps[current]?.order ? html` class="now"` : ''}>${i + 1}</span>`)}</p>
     <p class="strip-points total" title="Points in the whole duel">${pair(log.steps[shown - 1]?.totalAfter ?? [0, 0])}</p></div>`;
 }

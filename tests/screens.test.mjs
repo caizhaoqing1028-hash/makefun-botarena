@@ -71,7 +71,8 @@ test('every number and every crate on the arena is the engine\'s, order by order
       });
       assert.deepEqual(shown[i].trucks, expected, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual([shown[i].crates, shown[i].blocks], [step.size, step.profit]);
-      const [head, ...calls] = shown[i].calls;
+      const [head, ranges, ...calls] = shown[i].calls;
+      assert.deepEqual(ranges, ['from–to', '1–5', '8–28', '0–24', '0–29', 'null is a pass']);
       assert.equal(head.join(' '), `Botbid({ size, ceiling, capacity, ordersLeft }${a === 'zufall' ? ', random' : ''}): number | null`);
       assert.deepEqual(calls.map(([, ...values]) => values), [0, 1].map((side) => [step.size, step.ceiling, step.capacityBefore[side], 30 - step.order, `returned ${step.bids[side]}`].map(String)), 'the interface shows what the engine gave each bot and what it got back');
     });
@@ -222,7 +223,8 @@ test('beside the table stands the same comparison, with every changed order of o
   assert.match(shown[4].join(' '), /^24 needs 5, has 2 won at 20 \+5$/);
   const each = shown.reduce((sum, [, , , points]) => sum + Number(points.replace('−', '-')), 0);
   const sums = () => page.evaluate('[...document.querySelectorAll(".turned .subtotal")].map((row) => [...row.children].map((cell) => cell.textContent))');
-  assert.deepEqual(await sums(), [['Sum, the same in both playings', `+${each}`], ['Total', x.total.join(' to '), y.total.join(' to '), `+${2 * each}`]]);
+  assert.deepEqual(await sums(), [[`+${each} in each playing, together`, `+${2 * each}`]]);
+  assert.equal(await text('.outcome-line'), `v1 lost ${x.total.join(' to ')}, v2 won ${y.total.join(' to ')}`);
   assert.equal(x.total[0] + each + each, y.total[0]);
   assert.deepEqual([x.winner, y.winner], [1, 0]);
   await page.click('.turned button');
@@ -237,15 +239,16 @@ test('where the two playings changed differently, each has its own sum, and both
   await open('compare');
   await page.click(`[data-pick="${unlike}"]`);
   await page.click('nav a[href="#/leaderboard"]');
-  await page.until('document.querySelectorAll(".turned .subtotal").length === 3');
+  await page.until('document.querySelectorAll(".turned .subtotal").length === 2');
   const rows = await page.evaluate('[...document.querySelectorAll(".turned .subtotal")].map((row) => [...row.children].map((cell) => cell.textContent))');
   const { x, y } = duels[unlike];
-  assert.match(rows[0][0], /^Sum of playing 1/);
-  assert.match(rows[1][0], /^Sum of playing 2/);
-  assert.deepEqual(rows[2].slice(0, 3), ['Total', x.total.join(' to '), y.total.join(' to ')]);
-  const [first, second, both] = rows.map((row) => Number(row.at(-1).replace('−', '-')));
-  assert.deepEqual([first, second, both], [sumOf(duels[unlike], 1), sumOf(duels[unlike], 2), y.total[0] - x.total[0]]);
-  assert.equal(first + second, both);
+  assert.match(rows[0][0], /^Playing 1/);
+  assert.match(rows[1][0], /^Playing 2/);
+  const ended = ({ winner, total }) => `${['won', 'lost'][winner] ?? 'drew'} ${total.join(' to ')}`;
+  assert.equal(await text('.outcome-line'), `v1 ${ended(x)}, v2 ${ended(y)}`);
+  const sums = rows.map((row) => Number(row.at(-1).replace('−', '-')));
+  assert.deepEqual(sums, [sumOf(duels[unlike], 1), sumOf(duels[unlike], 2)]);
+  assert.equal(sums[0] + sums[1], y.total[0] - x.total[0]);
 });
 
 test('the comparison follows the picked duel, and a changed order opens its replay', async () => {
@@ -277,6 +280,23 @@ test('on a phone nothing sticks out sideways', async () => {
     assert.deepEqual([route, await page.evaluate('document.scrollingElement.scrollWidth')], [route, 390]);
   }
   await page.size(1280, 800);
+});
+
+test('the longest name a typed bot can have stays inside its panels, in a wide window and on a phone', async () => {
+  const id = 'mine:WWWWMMMMWWWWMMMM:12';
+  await open('developer');
+  await page.evaluate(`localStorage.setItem('botarena.my-bots', JSON.stringify([{ id: '${id}', name: 'WWWWMMMMWWWWMMMM', version: 12, source: 'export default (view) => (view.size > view.capacity ? null : view.size * 3 + 2);' }]))`);
+  for (const [width, height] of [[1280, 800], [390, 800]]) {
+    await page.size(width, height);
+    for (const pair of [`a=${encodeURIComponent(id)}&b=zufall`, `a=zufall&b=${encodeURIComponent(id)}`]) {
+      await open(`arena?seed=943&${pair}&step=1`);
+      assert.ok((await all('.contract tbody th')).includes('WWWWMMMMWWWWMMMM v12'));
+      const over = await page.evaluate('[document.scrollingElement, ...document.querySelectorAll(".contract, .doors a, .board, .strip")].filter((panel) => panel.scrollWidth > panel.clientWidth + 1).map((panel) => panel.className || panel.tagName)');
+      assert.deepEqual([width, pair, over], [width, pair, []]);
+    }
+  }
+  await page.size(1280, 800);
+  await page.evaluate('localStorage.clear()');
 });
 
 test('the page asks nobody else for anything and reports no errors', nothingOdd);

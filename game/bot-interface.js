@@ -11,6 +11,9 @@ import { RULES } from './lowest-valid-bid-wins.js';
  */
 export const viewOf = ({ size, ceiling, number }, capacity) => Object.freeze({ size, ceiling, capacity, ordersLeft: RULES.orders - number });
 
+/** The lowest and the highest each of them can be. */
+export const RANGES = { size: RULES.size, ceiling: RULES.ceiling, capacity: [0, RULES.capacity], ordersLeft: [0, RULES.orders - 1] };
+
 /**
  * Ask one bot for one bid: a whole number, or null to pass. `random` is a random() that repeats with the seed, for bots
  * that want luck. A bot keeps nothing between calls: the same view has to give the same answer, or no duel could be replayed.

@@ -101,7 +101,7 @@ function rivalCard(app, { duels, versions: [older, newer] }, slot, chosen) {
 }
 
 /** The comparison in short: how many of the same duels either version won. */
-export const winsOfBoth = ({ duels, versions, x, y }) => html`${[x, y].map(({ wins }, i) => html` <b>${botLabel(versions[i])} wins ${wins}</b>`)} <small>of the same ${plural(duels.length, 'duel')}</small>`;
+export const winsOfBoth = ({ duels, versions, x, y }) => html`${[x, y].map(({ wins }, i) => html` <b>${botLabel(versions[i]).length > 12 ? shortName(versions[i], versions[1 - i]) : botLabel(versions[i])} wins ${wins}</b>`)} <small>of the same ${plural(duels.length, 'duel')}</small>`;
 
 const MOST_LINES = 12;
 
@@ -122,7 +122,7 @@ function listsOf(changes) {
   const twice = first === second;
   const lists = twice ? [playings[0]] : playings.filter((list) => list.length > 0);
   const biggest = (list) => [...list].sort((p, q) => Math.abs(q.difference) - Math.abs(p.difference)).slice(0, Math.floor(MOST_LINES / lists.length));
-  return { twice, lists: lists.map((list) => ({ name: twice ? 'Sum, the same in both playings' : `Sum of playing ${list[0].before.playing}`, shown: list.filter((change) => biggest(list).includes(change)), more: Math.max(0, list.length - biggest(list).length), sum: list.reduce((sum, change) => sum + change.difference, 0) })) };
+  return { twice, lists: lists.map((list) => ({ playing: list[0].before.playing, shown: list.filter((change) => biggest(list).includes(change)), more: Math.max(0, list.length - biggest(list).length), sum: list.reduce((sum, change) => sum + change.difference, 0) })) };
 }
 
 /** The comparison in one panel: wins against each rival, then what both versions did with the orders one duel changed, and how that adds up. */
@@ -135,15 +135,16 @@ export function changesAtAGlance({ duels, versions: [older, newer], changed, x, 
   const { twice, lists } = listsOf(changes);
   const all = `${grouped(changed.length)} of ${grouped(duels.length * was.steps.length)} orders changed. For example:`;
   const lines = lists.reduce((sum, { shown }) => sum + shown.length + 1, 1);
-  const score = ({ winner, total }, version) => html`<td class="${winner === 0 ? version : ''}">${total.join(' to ')}</td>`;
+  const ended = ({ winner, total }) => `${winner === 0 ? 'won' : winner === null ? 'drew' : 'lost'} ${total.join(' to ')}`;
+  const outcome = `${shortName(older, newer)} ${ended(was)}, ${shortName(newer, older)} ${ended(is)}`;
   const did = (step, version) => html`<td class="${step.winner === 0 ? version : ''}">${inShort(step)}</td>`;
   return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>Same 3 opponents, same ${plural(each, 'seed')}</p>
     <ul class="against">${[0, 1, 2].map((slot) => html`<li>${portrait(duels[slot * each].rival)}<span>${botLabel(duels[slot * each].rival)}</span><b>${wins('x', slot)} ${icon('to')} ${wins('y', slot)}</b></li>`)}</ul>
     <p style="--long:${all.length}">${all}</p><h3 style="--long:${story.length}">${story}</h3>
     ${changes.length === 0 ? html`<p>Every order ended the same.</p>` : html`<div class="waybill"><table class="turned" style="--n:${lines}"><thead><tr><th>Order</th><th>${botLabel(older)}</th><th>${botLabel(newer)}</th><th>Points</th></tr></thead>
-      <tbody>${lists.map(({ name, shown, more, sum }) => html`${shown.map(({ before, after, step, difference }) => html`<tr data-open="${newer.id}" data-at="${step}" title="${orderName(before)}: ${resultOf(before)} became ${resultOf(after)}. Open the replay"><th scope="row"><button>${before.order}</button></th>${did(before, 'older')}${did(after, 'newer')}<td class="${tone(difference)}">${signed(difference)}</td></tr>`)}
-        <tr class="subtotal"><th colspan="3" scope="row">${name}${more > 0 && `, with ${plural(more, 'smaller change')}`}</th><td>${signed(sum)}</td></tr>`)}
-        <tr class="subtotal total"><th scope="row">Total</th>${score(was, 'older')}${score(is, 'newer')}<td>${signed(is.total[0] - was.total[0])}</td></tr></tbody></table></div>`}`;
+      <tbody>${lists.map(({ playing, shown, more, sum }) => html`${shown.map(({ before, after, step, difference }) => html`<tr data-open="${newer.id}" data-at="${step}" title="${orderName(before)}: ${resultOf(before)} became ${resultOf(after)}. Open the replay"><th scope="row"><button>${before.order}</button></th>${did(before, 'older')}${did(after, 'newer')}<td class="${tone(difference)}">${signed(difference)}</td></tr>`)}
+        <tr class="subtotal"><th colspan="3" scope="row">${twice ? `${signed(sum)} in each playing, together` : `Playing ${playing}`}${more > 0 && `, with ${plural(more, 'smaller change')}`}</th><td>${signed(twice ? 2 * sum : sum)}</td></tr>`)}</tbody></table>
+      <p class="outcome-line" style="--long:${outcome.length}">${outcome}</p></div>`}`;
 }
 
 const tone = (difference) => (difference > 0 ? 'gain' : difference < 0 ? 'drop' : '');

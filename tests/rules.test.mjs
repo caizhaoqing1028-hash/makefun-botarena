@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { RULES, checkBid, costOf, settleOrder, validRange } from '../game/lowest-valid-bid-wins.js';
 import { ordersFromSeed, parseSeed, luckFor } from '../game/same-seed-same-orders.js';
-import { askBot, viewFromLog, viewOf } from '../game/bot-interface.js';
+import { RANGES, askBot, viewFromLog, viewOf } from '../game/bot-interface.js';
 import { runDuel } from '../game/thirty-orders-played-twice.js';
 import { duelLogHash, canonicalLogText, sha256 } from '../game/same-duel-same-log-hash.js';
 import { exportDuelLogJson, importDuelLogJson } from '../game/export-import-duel-log-json.js';
@@ -113,6 +113,19 @@ test('a bot sees the order and its own capacity, never the rival or its bid', ()
   assert.ok(new Set(draws).size > 55 && draws.every((draw) => draw >= 0 && draw < 1));
   assert.equal(luckFor(3, 0, 1, 5)(), luckFor(3, 0, 1, 5)());
   assert.notEqual(luckFor(3, 0, 1, 5)(), luckFor(3, 1, 1, 5)());
+});
+
+test('the ranges the interface states are the ones the engine deals: nothing leaves them, and both ends are reached', () => {
+  const met = Object.fromEntries(Object.keys(RANGES).map((name) => [name, [Infinity, -Infinity]]));
+  for (const seed of seedsFrom(1, 200)) {
+    for (const step of runDuel(seed, [botById('taktik-1'), botById('sprint')]).steps) {
+      for (const side of [0, 1]) {
+        for (const [name, value] of Object.entries(viewFromLog(step, side))) met[name] = [Math.min(met[name][0], value), Math.max(met[name][1], value)];
+      }
+    }
+  }
+  assert.deepEqual(met, { ...RANGES });
+  assert.deepEqual(RANGES, { size: [1, 5], ceiling: [8, 28], capacity: [0, 24], ordersLeft: [0, 29] });
 });
 
 test('a bot that returns something else is told what', () => {
