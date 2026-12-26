@@ -24,13 +24,12 @@ export function openLeaderboard(root, app) {
     }
     const [top] = rows;
     paint(part('head'), html`<h1>Round robin: ${botLabel(top.bot)} leads ${rows.length} bots</h1>`);
-    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">Bot</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th>Points</th><th title="Mean score of a duel">Average</th></tr></thead>
-      <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td>${row.average.toFixed(1)}</td></tr>`)}</tbody></table>`);
-    paint(part('sum'), html`Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points}. ${whoBeats(rows)}`);
-    paint(part('foot'), html`<h2>Who beats whom</h2><p>Duels won–lost by the bot on the left, on ${seeds.length === 1 ? 'one seed' : `the same ${seeds.length} seeds`}. Press a square to watch the first of them.
+    paint(part('table'), html`<table class="places" style="--bots:${rows.length};--digits:${Math.max(2, String(seeds.length - 1).length)}"><thead><tr class="caption"><th></th><th colspan="${rows.length + 1}">Won of ${seeds.length} against each</th><th colspan="3"></th></tr>
+      <tr><th></th><th class="name">Bot</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}<th title="Duels won, the sum of the squares">W</th><th title="Duels drawn">D</th><th class="points">Points</th></tr></thead>
+      <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th>${rows.map(({ bot }) => meeting(row, bot))}<td title="Of ${row.duels} duels: ${row.wins} won, ${row.draws} drawn, ${row.losses} lost">${row.wins}</td><td class="less">${row.draws}</td><td class="points">${row.points}</td></tr>`)}</tbody></table>`);
+    paint(part('sum'), html`<span>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</span> <span>${whoBeats(rows)}</span>`);
+    paint(part('foot'), html`<p>Press a square to watch the first of its duels.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
-      <div class="wide"><table class="meetings" style="--bots:${rows.length}"><thead><tr><th></th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}</tr></thead>
-      <tbody>${rows.map((row) => html`<tr><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th>${rows.map(({ bot }) => meeting(row, bot))}</tr>`)}</tbody></table></div>
       <h2>How they bid</h2><dl class="bots">${BUILT_IN_BOTS.map((bot) => html`<dt>${portrait(bot)}${botLabel(bot)}</dt><dd>${bot.about}</dd>`)}</dl>`);
   }
 
@@ -75,7 +74,7 @@ function meeting(row, rival) {
   const { wins, draws, losses } = row.against[rival.id];
   const share = (wins + draws / 2) / (wins + draws + losses);
   const mood = share > 0.5 ? 'up' : share < 0.5 ? 'down' : 'even';
-  return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${wins}–${losses}</button></td>`;
+  return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${wins}</button></td>`;
 }
 
 /** The table's own story: who beats the leader. */

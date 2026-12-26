@@ -144,11 +144,27 @@ test('the ledger on the replay is the log, line by line', async () => {
   await page.until('location.hash.endsWith("step=58")');
 });
 
+test('the label says when a second run gave the same hash, and makes room for a long seed', async () => {
+  const label = () => page.evaluate('["span", ".stamp", ".barcode"].map((one) => [...document.querySelectorAll(".label " + one)].map((found) => found.textContent.replace(/\\s+/g, " ").trim() || "drawn"))');
+  await open(`arena?${SHOWN}`);
+  assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run'], [], ['drawn']]);
+  await open(`replay?${SHOWN}`);
+  assert.deepEqual(await label(), [['Seed', 'Log hash', 'Re-run:same hash'], ['Re-run:same hash'], []]);
+  for (const screen of ['arena', 'replay']) {
+    await open(`${screen}?seed=123456&a=taktik-2&b=marge`);
+    assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run'], [], []]);
+    assert.ok(await page.evaluate('document.querySelector("header").offsetHeight < 100'), 'the label stays one line high');
+  }
+});
+
 test('the leaderboard adds up, and a square opens its duel', async () => {
   await open('leaderboard');
-  const rows = await page.evaluate('[...document.querySelectorAll(".places tbody tr")].map((row) => [...row.querySelectorAll("td:not(.rank)")].map((cell) => Number(cell.textContent)))');
+  const rows = await page.evaluate('[...document.querySelectorAll(".places tbody tr")].map((row) => [".versus", "td:not(.rank, .versus)"].map((cells) => [...row.querySelectorAll(cells)].map((cell) => Number(cell.textContent))))');
   assert.equal(rows.length, 10);
-  for (const [won, drawn, lost, points] of rows) assert.deepEqual([won + drawn + lost, points], [900, won * 3 + drawn]);
+  rows.forEach(([squares, [won, drawn, points]], i) => {
+    assert.deepEqual([squares.reduce((sum, wins) => sum + wins, 0), won * 3 + drawn], [won, points], 'a row of squares adds up to the wins, wins and draws to the points');
+    assert.equal(squares.reduce((sum, wins, j) => (j === i ? sum : sum + 100 - wins - rows[j][0][i]), 0), drawn, 'what neither of a pair won of its 100 duels was drawn');
+  });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
   await open(`arena?${SHOWN}`);
   assert.match(await text('.doors'), /10 bots, 4,500 duels: Taktik v2 1st, Marge 2nd/, 'the arena names both places');

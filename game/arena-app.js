@@ -85,7 +85,7 @@ export function startApp(main, header) {
         const { log, hash, checks } = await importDuelLogJson(text, playAgain);
         const sound = checks.every((check) => check.ok); // only then do the engine's own "what ifs" belong to this log
         notice = '';
-        app.setDuel({ log, hash, checks, why: sound ? played.why : null, turningPoint: sound ? played.turningPoint : null }, log.bots.map((bot) => bot.id));
+        app.setDuel({ log, hash, again: played?.hash, checks, why: sound ? played.why : null, turningPoint: sound ? played.turningPoint : null }, log.bots.map((bot) => bot.id));
       } catch (error) {
         notice = error.message;
       }
@@ -107,7 +107,7 @@ export function startApp(main, header) {
     relabel() {
       paint(header, html`<div class="top"><a class="brand" href="#/arena"><img src="art/carton.webp" alt="">BotArena <span>${name === 'arena' ? 'Live duel' : SCREENS[name][0]}</span></a>
         <nav>${Object.entries(SCREENS).map(([id, [label]]) => html`<a href="#/${id}"${id === name ? html` aria-current="page"` : ''}>${label}</a>`)}</nav></div>
-        <form class="label">${name === 'leaderboard' ? tableLabel(app.settings.league, 'Duels', pairsOf(app.leagueBots().length) * app.settings.league.count, true) : name === 'compare' ? tableLabel(app.settings.compare, 'Duels for each version', 3 * app.settings.compare.count) : app.state.duel && duelLabel(app.state.duel)}</form>
+        <form class="label">${name === 'leaderboard' ? tableLabel(app.settings.league, 'Duels', pairsOf(app.leagueBots().length) * app.settings.league.count, true) : name === 'compare' ? tableLabel(app.settings.compare, 'Duels for each version', 3 * app.settings.compare.count) : app.state.duel && duelLabel(app.state.duel, name === 'replay')}</form>
         ${notice && html`<p class="notice" role="alert">${notice}</p>`}`);
     },
   };
@@ -171,9 +171,15 @@ export function startApp(main, header) {
 
 const pairsOf = (count) => (count * (count - 1)) / 2;
 
-const duelLabel = ({ log, hash, checks }) => html`<label class="field"><span>Seed</span><input name="seed" inputmode="numeric" maxlength="6" value="${log.seed}" size="${Math.max(3, String(log.seed).length)}" title="Type a seed and press Enter"></label>
+/** A duel's label. Its hash was counted from two runs: the replay says so in a stamp, where the other screens carry the barcode. A long seed takes the room of either. */
+const duelLabel = ({ log, hash, again, checks }, stamped) => {
+  const roomy = log.seed < 1000;
+  const same = again === hash && html` ${icon('tick')} same when re-run`;
+  return html`<label class="field"><span>Seed</span><input name="seed" inputmode="numeric" maxlength="6" value="${log.seed}" size="${Math.max(3, String(log.seed).length)}" title="Type a seed and press Enter"></label>
   <button type="button" class="dice" data-random title="Play a random seed" aria-label="Play a random seed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="7.8" cy="7.8" r="2"/><circle cx="16.2" cy="16.2" r="2"/><circle cx="12" cy="12" r="2"/></svg></button>
-  <p class="field"><span>${checks ? 'Hash of the imported log' : html`Log hash ${icon('tick')} same when played again`}</span><b>${hash}</b></p>${barcode(hash)}`;
+  <p class="field"><span>${checks ? 'Hash of the imported log' : html`Log hash${!(stamped && roomy) && same}`}</span><b>${hash}</b></p>
+  ${roomy && (stamped && same ? html`<p class="stamp">${icon('tick')}<span>Re-run:<br>same hash</span></p>` : barcode(hash))}`;
+};
 
 const tableLabel = ({ first, count }, what, duels, withOrders) => html`<label class="field"><span>First seed</span><input name="first" inputmode="numeric" maxlength="6" value="${first}" size="${Math.max(2, String(first).length)}"></label>
   <label class="field"><span>Seeds</span><input name="count" inputmode="numeric" maxlength="3" value="${count}" size="${String(count).length}"></label><p class="field"><span>${what}</span><b>${grouped(duels)}</b></p>${withOrders && html`<p class="field"><span>Orders</span><b>${grouped(duels * RULES.orders * 2)}</b></p>`}`;

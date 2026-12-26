@@ -29,5 +29,5 @@ function playDuel(seed, bots) {
   }));
   const turn = findTurningPoint(log, bots);
   const turningPoint = turn && { step: turn.step, side: turn.side, bid: turn.bid, gain: turn.gain, margin: turn.margin, total: turn.after.total };
-  return { log, hash: duelLogHash(log), why, turningPoint };
+  return { log, hash: duelLogHash(log), again: duelLogHash(again), why, turningPoint };
 }
