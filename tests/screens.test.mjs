@@ -174,7 +174,7 @@ test('the label says when a second run gave the same hash, and makes room for a 
 
 test('one line on the arena states every rule with the engine\'s numbers, and all of it is in sight', async () => {
   await open(`arena?${SHOWN}`);
-  assert.deepEqual(await all('.the-rules span'), ['30 orders × 2, seats swapped', '1–5 units', 'Ceiling 8–28', 'Cost 3 a unit', 'Capacity 24 each', 'Lowest valid bid wins', 'Tie: seat 1', 'No valid bid: nobody']);
+  assert.deepEqual(await all('.the-rules span'), ['30 orders × 2, seats swapped', '1–5 units', 'Ceiling 8–28', 'Cost 3 a unit', 'Capacity 24 each', 'Lowest valid sealed bid wins', 'Tie: seat 1', 'No valid bid: nobody']);
   const [first, last, left, right] = await page.evaluate('(() => { const [line, one] = [".the-rules", ".order-line"].map((box) => document.querySelector(box)); const words = [...line.children].map((word) => word.getBoundingClientRect()); const room = one.getBoundingClientRect(); return [words[0].left, words.at(-1).right, room.left, room.right]; })()');
   assert.ok(first >= left - 1 && last <= right + 1, `the line runs from ${first} to ${last}, the page from ${left} to ${right}`);
 });
@@ -225,7 +225,7 @@ const RIVALS = ['sprint', 'marge', 'falke'];
 /** The comparison as the panel beside the league has to show it, worked out from the duels' own logs. */
 function glanceOf(older, newer) {
   const total = (points) => `${points < 0 ? '−' : '+'}${Math.abs(points).toLocaleString('en')}`;
-  const did = ({ winner, bids: [bid], size, capacityBefore: [left], decidedBy }) => (winner === 0 ? `won at ${bid}` : size > left ? 'no room' : bid === null ? 'passed' : `${decidedBy === 'tie' ? 'tied' : 'lost'} at ${bid}`);
+  const did = ({ winner, bids: [bid], size, capacityBefore: [left], decidedBy }) => (winner === 0 ? `won at ${bid}` : size > left ? 'no capacity' : bid === null ? 'passed' : `${decidedBy === 'tie' ? 'tied' : 'lost'} at ${bid}`);
   const points = (step) => (step.winner === 0 ? step.bids[0] - 3 * step.size : 0);
   let count = 0;
   const rivals = RIVALS.map((id) => {
@@ -243,7 +243,7 @@ function glanceOf(older, newer) {
     const first = (best) => changes.filter(({ gain }) => gain === best).sort((p, q) => p.before.playing - q.before.playing)[0];
     const gains = changes.map(({ gain }) => gain);
     const examples = [first(Math.max(...gains)), first(Math.min(...gains))].map(({ seed, before, after, gain }) => [`${seed}`, `${before.order}${before.playing === 2 ? ' 2nd' : ''}`, did(before), did(after), total(gain)]);
-    return { line: [`${botLabel(botById(id))} ${wins[0]} ${wins[1]} wins`, total(sum)], examples, sum, changes: changes.length };
+    return { line: [`${botLabel(botById(id))} ${wins[0]} ${wins[1]} wins points`, total(sum)], examples, sum, changes: changes.length };
   });
   return { rivals, foot: [`${count.toLocaleString('en')} of 3,600 orders changed`, total(rivals.reduce((sum, rival) => sum + rival.sum, 0))] };
 }
@@ -255,7 +255,7 @@ test('beside the table stands the same comparison: against each rival the wins, 
   const want = glanceOf('taktik-1', 'taktik-2');
   const shown = await glance();
   assert.deepEqual(shown, { lines: want.rivals.map(({ line }) => line), examples: want.rivals.map(({ examples }) => examples), foot: want.foot });
-  assert.deepEqual([shown.lines[0], shown.foot], [['Sprint 4 16 wins', '+1,316'], ['1,394 of 3,600 orders changed', '+2,886']]);
+  assert.deepEqual([shown.lines[0], shown.foot], [['Sprint 4 16 wins points', '+1,316'], ['1,394 of 3,600 orders changed', '+2,886']]);
   await page.click('.turned tbody:nth-of-type(3) [data-open]:last-child button');
   const [seed, order] = want.rivals[2].examples[1];
   await page.until(`location.hash.startsWith("#/replay?seed=${seed}&a=taktik-2&b=falke&step=${order}")`);

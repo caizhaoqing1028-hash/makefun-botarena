@@ -68,7 +68,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .waybill, .rival, .code, .checks { border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); } /* paper, ruled like the form on a parcel */
 
 /* Arena */
-.the-rules { display: flex; justify-content: space-between; gap: 0 0.6rem; margin: -0.35rem calc(-1 * var(--side-room)) 0; padding: 0 var(--side-room); background: var(--ink); color: #fff; font-size: 1.19rem; line-height: 1.75rem; white-space: nowrap; }
+.the-rules { display: flex; justify-content: space-between; gap: 0 0.6rem; margin: -0.35rem calc(-1 * var(--side-room)) 0; padding: 0 var(--side-room); background: var(--ink); color: #fff; font-size: 1.13rem; line-height: 1.75rem; white-space: nowrap; }
 .the-rules b { color: var(--label); }
 .arena { gap: 0.2rem; clip-path: inset(-0.4rem -100vw -2rem); }
 .order-line { display: flex; align-items: baseline; gap: 1.6rem; }
@@ -282,9 +282,9 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 /* What a new version changed, in one panel */
 .glance > p { font-size: 1.7rem; line-height: 2.1rem; white-space: nowrap; }
 .glance .waybill { margin-top: 0.4rem; }
-.turned { font-size: 1.9rem; line-height: 1; }
+.turned { font-size: 1.82rem; line-height: 1; }
 .turned th, .turned td { height: 3.1rem; padding: 0 0.3rem; text-align: left; white-space: nowrap; }
-.turned thead th { height: 2.2rem; font-size: 1.35rem; vertical-align: middle; }
+.turned thead th { height: 2.2rem; font-size: 1.25rem; vertical-align: middle; }
 .turned tbody td { color: var(--quiet); }
 .turned tbody td:first-child, .turned tbody td:nth-child(2) { color: var(--ink); }
 .turned .older { background: #a9bdf1; color: var(--ink); font-weight: 600; }
@@ -295,6 +295,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .turned .rival-line .portrait { width: 2.7rem; margin: 0 0.4rem 0 0; vertical-align: -0.85rem; }
 .turned .rival-line span { display: inline-block; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; margin-right: 0.5rem; vertical-align: -0.3em; font-weight: 700; line-height: 1.2; }
 .turned .rival-line b { font-size: 2.05rem; }
+.turned .rival-line small { float: right; font-size: 1.5rem; line-height: 2.7rem; }
 .turned tfoot { border-top: 0.14rem solid var(--ink); }
 .turned tfoot th { font-size: 1.7rem; font-weight: 400; }
 .turned small { font-size: 1.2rem; }

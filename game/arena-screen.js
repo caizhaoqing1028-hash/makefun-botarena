@@ -20,7 +20,7 @@ const THE_RULES = [
   html`Ceiling <b>${RULES.ceiling.join('–')}</b>`,
   html`Cost <b>${RULES.costPerUnit}</b> a unit`,
   html`Capacity <b>${RULES.capacity}</b> each`,
-  'Lowest valid bid wins',
+  'Lowest valid sealed bid wins',
   html`Tie: seat <b>${RULES.tieGoesToSeat}</b>`,
   'No valid bid: nobody',
 ];
