@@ -67,6 +67,7 @@ const ICONS = {
   to: 'M2 12h18M13 5l7 7-7 7',
   tick: 'M3 13l6 6L21 5',
   cross: 'M5 5l14 14M19 5L5 19',
+  open: 'M5 5h14v14H5z',
 };
 export const icon = (name) => html`<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 

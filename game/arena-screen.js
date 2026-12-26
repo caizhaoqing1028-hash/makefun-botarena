@@ -5,15 +5,15 @@ import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById, botLabel } from './ten-built-in-bots.js';
 import { playComparison, winsInALine } from './comparison-screen.js';
 import { playLeague } from './leaderboard-screen.js';
-import { priceRuler, reasonFor } from './price-ruler.js';
-import { orderStacks } from './all-sixty-orders.js';
-import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
+import { priceRuler } from './price-ruler.js';
+import { pointsByOrder } from './all-sixty-orders.js';
+import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
 const SPEEDS = [1, 3, 10];
 
-/** The rules, read off the engine's own numbers. The bid's limits stand on the trucks, beside the bids. */
+/** The rules, read off the engine's own numbers. What a bid has to meet stands on the trucks, ticked or crossed. */
 const RULE_PLATE = [
   [`${RULES.orders} orders`, 'twice, seats swapped'],
   [`${RULES.size.join('–')} units`, 'an order needs'],
@@ -37,7 +37,7 @@ export function openArena(root, app) {
     <div data-part="ruler"></div>
     <div class="waybill">
       <div data-part="strip"></div>
-      <div class="calls"><div data-part="calls"></div><div class="before" data-part="before"></div></div>
+      <div data-part="calls"></div>
       <div class="doors" data-part="doors"></div>
       <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
     </div>
@@ -52,9 +52,8 @@ export function openArena(root, app) {
     paint(part('order'), orderLine(log, at, sealed));
     paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
-    paint(part('strip'), orderStacks(log, at, at + (sealed ? 0 : 1)));
+    paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
     paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
-    paint(part('before'), at === 0 ? html`<p>The first order</p>` : log.steps.slice(Math.max(0, at - 2), at).reverse().map((one) => earlier(log, one)));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }
 
@@ -156,20 +155,36 @@ function truck(app, log, step, side, sealed) {
     <img src="art/truck-${SIDE[side]}.webp" alt=""><span class="window">${portrait(log.bots[side])}</span>
     <p class="seat">Seat <b>${step.seats.indexOf(side) + 1}</b></p>
     <div class="board">
-      <label class="driver"><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p class="how">${sealed ? 'Has answered' : outcome(step, side)}</p>
-      ${bidFigure(step, side, sealed)}
+      <div class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p>${answer(step.bids[side], sealed)}</p></div>
       <div class="figure score${long ? ' long' : ''}"><span>Score</span><b>${scoreSum(step, side, won)}</b></div>
+      <ul class="terms">${terms(step, side, sealed).map(([met, name, sum]) => html`<li class="${MET[met]}">${icon(MET[met])} ${name} <b>${sum}</b></li>`)}</ul>
     </div>
     <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${capacitySum(step, side, won)}</b></p></div>
   </div>`;
 }
 
-/** The bid written as the rule it has to meet, so its validity can be read off; the broken half of an invalid one is struck. */
-function bidFigure(step, side, sealed) {
-  const bid = step.bids[side];
-  if (sealed || bid === null) return html`<div class="figure"><span>Sealed bid</span><b>${sealed ? envelope() : 'Pass'}</b></div>`;
-  const broken = (check) => (step.checks[side] === check ? html` class="broken"` : '');
-  return html`<div class="figure"><span>${step.checks[side] === 'valid' ? html`${icon('tick')} Valid: cost` : html`${icon('cross')} Cost`} &lt; bid ≤ ceiling</span><b><i${broken('not-above-cost')}>${costOf(step.size)} &lt;</i> ${bid} <i${broken('over-ceiling')}>≤ ${step.ceiling}</i></b></div>`;
+const answer = (bid, sealed) => (sealed ? html`sealed ${envelope()}` : bid === null ? 'passes' : html`bids <b>${bid}</b>`);
+
+const MET = { true: 'tick', false: 'cross', null: 'open' };
+
+/** The four things a bid must meet to win the order: [met, name, its numbers]. Null is a question the bid has not come to. */
+function terms(step, side, sealed) {
+  const [cost, left] = [costOf(step.size), step.capacityBefore[side]];
+  const room = [sealed ? null : step.size <= left, 'Enough capacity', `${step.size} ${step.size <= left ? '≤' : '>'} ${left}`];
+  const bid = sealed ? null : step.bids[side];
+  if (bid === null) return [[null, 'Above cost', `> ${cost}`], room, [null, 'Up to ceiling', `≤ ${step.ceiling}`], [null, 'Lowest bid', sealed ? '?' : 'no bid']];
+  const above = step.checks[side] === 'not-whole' ? [false, 'Whole number', bid] : [bid > cost, 'Above cost', `${bid} ${bid > cost ? '>' : '≤'} ${cost}`];
+  return [above, room, [bid <= step.ceiling, 'Up to ceiling', `${bid} ${bid <= step.ceiling ? '≤' : '>'} ${step.ceiling}`], lowest(step, side)];
+}
+
+/** The last of the four: how this bid stands against the other one. */
+function lowest(step, side) {
+  const [bid, other] = [step.bids[side], step.bids[1 - side]];
+  const won = step.winner === side;
+  if (step.checks[side] !== 'valid') return [null, 'Lowest bid', 'not valid'];
+  if (step.decidedBy === 'only-valid') return [true, 'Only valid bid', ''];
+  if (step.decidedBy === 'tie') return [won, `Tie, seat ${step.seats.indexOf(side) + 1}`, `${bid} = ${other}`];
+  return [won, 'Lowest bid', `${bid} ${won ? '<' : '>'} ${other}`];
 }
 
 /** The very call the engine made: a bot sees this and nothing else. */
@@ -186,18 +201,6 @@ function doors(app, rows, report) {
   const duels = (rows.length * (rows.length - 1)) / 2 * app.settings.league.count;
   return html`<a href="#/leaderboard"><b>Leaderboard</b> ${rows.length > 0 && `${rows.length} bots, ${grouped(duels)} duels: ${places.join(', ') || `${botLabel(rows[0].bot)} leads`}`}</a>
     <a href="#/compare"><b>Compare</b> ${report && winsInALine(report)}</a>`;
-}
-
-/** An order before this one: both bids, and who won it for how much. */
-function earlier(log, step) {
-  return html`<p>Order ${step.order}</p><p>${[0, 1].map((side) => html`<b class="${SIDE[side]}">${step.bids[side] ?? 'pass'}</b>${side === 0 && ' : '}`)}</p><p>${step.winner === null ? 'nobody' : `${sideName(log, step.winner)} ${signed(step.profit)}`}</p>`;
-}
-
-function outcome(step, side) {
-  if (step.bids[side] === null) return step.size > step.capacityBefore[side] ? `Needs ${step.size}, has ${step.capacityBefore[side]}` : 'Passes';
-  if (step.checks[side] !== 'valid') return `Not valid: ${reasonFor(step.checks[side])}`;
-  if (step.winner === side) return { tie: 'Tie, seat 1 wins it', 'only-valid': 'Only valid bid', lowest: 'Lowest valid bid' }[step.decidedBy];
-  return step.decidedBy === 'tie' ? 'Tie, but in seat 2' : `Beaten by ${plural(step.bids[side] - step.bids[1 - side], 'point')}`;
 }
 
 const envelope = () => html`<svg class="envelope" viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="3"/><path d="M3 4l27 20L57 4"/></svg>`;

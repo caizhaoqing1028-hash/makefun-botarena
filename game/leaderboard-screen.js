@@ -74,7 +74,7 @@ function meeting(row, rival) {
   const { wins, draws, losses } = row.against[rival.id];
   const share = (wins + draws / 2) / (wins + draws + losses);
   const mood = share > 0.5 ? 'up' : share < 0.5 ? 'down' : 'even';
-  return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${wins}</button></td>`;
+  return html`<td class="versus ${mood}" style="--by:${(Math.abs(share - 0.5) * 2).toFixed(2)}${wins === 100 ? ';--digits:2.7' : ''}"><button data-duel="${row.bot.id}|${rival.id}" title="${botLabel(row.bot)} against ${botLabel(rival)}: ${wins} won, ${draws} drawn, ${losses} lost">${wins}</button></td>`;
 }
 
 /** The table's own story: who beats the leader. */

@@ -103,23 +103,46 @@ function rivalCard(app, { duels, versions: [older, newer] }, slot, chosen) {
 /** The comparison in a line. */
 export const winsInALine = ({ duels, versions: [older, newer], x, y }) => html`${botLabel(older)} ${icon('to')} ${shortName(newer, older)}: ${x.wins} ${icon('to')} ${y.wins} wins in the same ${plural(duels.length, 'duel')}`;
 
-/** The comparison in one panel: wins against each rival, then one duel's changed orders, a line each, with what both versions earned on them. */
-export function changesAtAGlance({ duels, versions: [older, newer], x, y }, chosen) {
-  const [before, after] = [shortName(older, newer), shortName(newer, older)];
-  const title = `${botLabel(older)} wins ${x.wins}, ${after} wins ${y.wins}`;
+const MOST_LINES = 12;
+
+/** What a version did with an order, in a few words. */
+function inShort(step) {
+  const [bid, other] = step.bids;
+  if (step.winner === 0) return `won at ${bid}`;
+  if (step.size > step.capacityBefore[0]) return `needs ${step.size}, has ${step.capacityBefore[0]}`;
+  if (bid === null) return 'passed';
+  if (step.checks[0] !== 'valid') return `${bid} is not valid`;
+  return step.decidedBy === 'tie' ? `tied at ${bid}` : `lost ${bid} to ${other}`;
+}
+
+/** One duel's changes as lists to read, one a playing, or one for both where both changed alike. A long list keeps its biggest changes. */
+function listsOf(changes) {
+  const playings = [1, 2].map((playing) => changes.filter(({ before }) => before.playing === playing));
+  const [first, second] = playings.map((list) => list.map(({ before, after }) => `${before.order} ${inShort(before)} ${inShort(after)}`).join());
+  const twice = first === second;
+  const lists = twice ? [playings[0]] : playings.filter((list) => list.length > 0);
+  const biggest = (list) => [...list].sort((p, q) => Math.abs(q.difference) - Math.abs(p.difference)).slice(0, Math.floor(MOST_LINES / lists.length));
+  return { twice, lists: lists.map((list) => ({ name: twice ? 'Sum in each playing' : `Sum in playing ${list[0].before.playing}`, shown: list.filter((change) => biggest(list).includes(change)), more: Math.max(0, list.length - biggest(list).length), sum: list.reduce((sum, change) => sum + change.difference, 0) })) };
+}
+
+/** The comparison in one panel: wins against each rival, then what both versions did with the orders one duel changed, and how that adds up. */
+export function changesAtAGlance({ duels, versions: [older, newer], changed, x, y }, chosen) {
+  const title = `${botLabel(older)} wins ${x.wins}, ${shortName(newer, older)} wins ${y.wins}`;
   const each = duels.length / 3;
   const wins = (version, slot) => duels.slice(slot * each, (slot + 1) * each).filter((duel) => duel[version].winner === 0).length;
   const { rival, seed, x: was, y: is, changes } = duels[chosen];
   const story = `${botLabel(rival)}, seed ${seed}: ${turnedInto(was, is)}`;
-  const changed = `${plural(changes.length, 'order')} changed`;
-  const cell = (step, version) => html`<b class="${earned(step) > 0 ? version : ''}">${signed(earned(step))}</b>`;
-  const playings = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
+  const { twice, lists } = listsOf(changes);
+  const all = `${grouped(changed.length)} of ${grouped(duels.length * was.steps.length)} orders changed. For example:`;
+  const lines = lists.reduce((sum, { shown }) => sum + shown.length + 1, 0);
+  const did = (step, version) => html`<td class="${step.winner === 0 ? version : ''}">${inShort(step)}</td>`;
   return html`<h2 style="--long:${title.length}"><a href="#/compare">${title}</a></h2><p>Same 3 opponents, same ${plural(each, 'seed')}</p>
     <ul class="against">${[0, 1, 2].map((slot) => html`<li>${portrait(duels[slot * each].rival)}<span>${botLabel(duels[slot * each].rival)}</span><b>${wins('x', slot)} ${icon('to')} ${wins('y', slot)}</b></li>`)}</ul>
-    <h3 style="--long:${story.length}">${story}</h3><p class="key" style="--long:${changed.length + after.length + 23}">${changed}${changes.length > 0 && html`: <i class="direct"></i> ${after}'s choice <i></i> knock-on`}</p>
-    <div class="waybill" style="--n:${Math.max(...playings.map((group) => group.length), 1)}"><div class="changed">${playings.map((group, i) => html`<ol><li class="heading"><b>Playing ${i + 1}</b><span>Order</span><span>${before}</span><span>${after}</span></li>
-      ${group.map((change) => html`<li class="${change.cause}"><button data-open="${newer.id}" data-at="${change.step}" title="${orderName(change.before)}: ${resultOf(change.before)} became ${resultOf(change.after)}. Open the replay"><em>${change.before.order}</em>${cell(change.before, 'older')}${cell(change.after, 'newer')}</button></li>`)}</ol>`)}</div>
-      <p class="sum"><small>Points</small> ${was.total[0]} − <b class="older">${sumOf(changes, 'before')}</b> + <b class="newer">${sumOf(changes, 'after')}</b> = ${is.total[0]}</p></div>`;
+    <p style="--long:${all.length}">${all}</p><h3 style="--long:${story.length}">${story}</h3>
+    ${changes.length === 0 ? html`<p>Every order ended the same.</p>` : html`<div class="waybill"><table class="turned" style="--n:${lines}"><thead><tr><th>Order</th><th>${botLabel(older)}</th><th>${botLabel(newer)}</th><th>Points</th></tr></thead>
+      <tbody>${lists.map(({ name, shown, more, sum }) => html`${shown.map(({ before, after, step, difference }) => html`<tr data-open="${newer.id}" data-at="${step}" title="${orderName(before)}: ${resultOf(before)} became ${resultOf(after)}. Open the replay"><th scope="row"><button>${before.order}</button></th>${did(before, 'older')}${did(after, 'newer')}<td class="${tone(difference)}">${signed(difference)}</td></tr>`)}
+        <tr class="subtotal"><th colspan="3" scope="row">${name}${more > 0 && `, with ${plural(more, 'smaller change')}`}</th><td>${signed(sum)}</td></tr>`)}</tbody></table>
+      <p class="sum"><small>Points, ${shortName(older, newer)} ${icon('to')} ${shortName(newer, older)}</small> ${was.total[0]}${(twice ? [lists[0].sum, lists[0].sum] : lists.map(({ sum }) => sum)).map((sum) => ` ${sum < 0 ? '−' : '+'} ${Math.abs(sum)}`)} = ${is.total[0]}</p></div>`}`;
 }
 
 const tone = (difference) => (difference > 0 ? 'gain' : difference < 0 ? 'drop' : '');
