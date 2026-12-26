@@ -1,7 +1,9 @@
 // The live duel: one order at a time, first both bids sealed, then open.
 import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { RANGES, viewFromLog } from './bot-interface.js';
+import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById } from './ten-built-in-bots.js';
+import { playLeague } from './leaderboard-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
 import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName } from './page-parts.js';
@@ -27,6 +29,7 @@ export function openArena(root, app) {
   let timer = null;
   let sealed = false;
   let speed = 0;
+  let league = []; // its rows, the leader first, once it has been played
 
   root.innerHTML = String(html`<section class="arena">
     <p class="the-rules">${THE_RULES.map((rule) => html`<span>${rule}</span>`)}</p>
@@ -44,11 +47,21 @@ export function openArena(root, app) {
     const { log } = duel;
     const step = log.steps[at];
     paint(part('order'), orderLine(log, at, sealed));
-    paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
+    paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed, placeIn(league, log.bots[side]))));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
     paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
     paint(part('contract'), contract(log, step, sealed));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
+  }
+
+  /** The league is played beside the duel, so both trucks can say where their bot stands. */
+  const line = oneAtATime();
+  async function standing() {
+    await new Promise((painted) => setTimeout(painted, 30)); // the duel first
+    try {
+      league = await playLeague(line, app);
+      if (part('trucks')) draw();
+    } catch { /* a typed bot that fails says so on the leaderboard */ }
   }
 
   const wait = (ms) => { timer = setTimeout(tick, ms / SPEEDS[speed]); };
@@ -106,7 +119,7 @@ export function openArena(root, app) {
     app.chooseBot(Number(event.target.dataset.side), event.target.value);
   };
   draw();
-  return { draw, stop: pause, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
+  return { draw, ready: standing(), stop() { pause(); line.stop(); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
 /** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
@@ -127,8 +140,15 @@ function verdict(log, step) {
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
-/** A bot drives a truck: its name, bid and score on the side, its capacity in the hold, its seat on the door. */
-function truck(app, log, step, side, sealed) {
+/** "1st of 10 bots", or nothing for a bot that does not play in the league. */
+function placeIn(league, { id }) {
+  const place = league.findIndex(({ bot }) => bot.id === id) + 1;
+  const ending = (place % 100 - place % 10 !== 10 && { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10]) || 'th';
+  return place > 0 && `${place}${ending} of ${league.length} bots`;
+}
+
+/** A bot drives a truck: its name, place in the league, bid and score on the side, its capacity in the hold, its seat on the door. */
+function truck(app, log, step, side, sealed, place) {
   const won = !sealed && step.winner === side;
   const left = step.capacityBefore[side];
   const after = sealed ? left : step.capacityAfter[side];
@@ -138,7 +158,7 @@ function truck(app, log, step, side, sealed) {
     <img src="art/truck-${SIDE[side]}.webp" alt=""><span class="window">${portrait(log.bots[side])}</span>
     <p class="seat">Seat <b>${step.seats.indexOf(side) + 1}</b></p>
     <div class="board">
-      <div class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p>${answer(step.bids[side], sealed)}</p></div>
+      <a class="place" href="#/leaderboard">${place}</a><div class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label><p>${answer(step.bids[side], sealed)}</p></div>
       <div class="figure score${long ? ' long' : ''}"><span>Score</span><b>${scoreSum(step, side, won)}</b></div>
       <ul class="terms">${terms(step, side, sealed).map(([met, name, sum]) => html`<li class="${MET[met]}">${icon(MET[met])} ${name} <b>${sum}</b></li>`)}</ul>
     </div>
