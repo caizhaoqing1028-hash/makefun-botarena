@@ -24,10 +24,9 @@ export function openLeaderboard(root, app) {
     }
     const [top] = rows;
     paint(part('head'), html`<h1>Round robin: ${botLabel(top.bot)} leads ${rows.length} bots</h1>`);
-    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr class="caption"><th colspan="2"></th><th colspan="${rows.length}">+ beats, − loses to</th><th colspan="5"></th></tr>
-      <tr><th></th><th class="name">Bot</th>${rows.map(({ bot }, i) => html`<th class="versus" title="${botLabel(bot)}">${i + 1}</th>`)}<th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th class="points" title="3 for a win, 1 for a draw">Points</th><th title="Average score of a duel">Avg</th></tr></thead>
+    paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">Bot</th>${rows.map(({ bot }, i) => html`<th class="versus" title="${botLabel(bot)}">${i + 1}</th>`)}<th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th class="points" title="3 for a win, 1 for a draw">Points</th><th title="Average score of a duel">Avg</th></tr></thead>
       <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th>${rows.map(({ bot }) => meeting(row, bot, ({ wins, losses }) => (wins > losses ? '+' : wins < losses ? '−' : '=')))}<td>${row.wins}</td><td class="less">${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td class="average">${row.average.toFixed(0)}</td></tr>`)}</tbody></table>`);
-    paint(part('sum'), html`<span>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</span> <span>${whoBeats(rows)}</span>`);
+    paint(part('sum'), html`<span>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</span> <span>+ beats, − loses to. ${whoBeats(rows)}</span>`);
     paint(part('foot'), html`<p>Press a square to watch the first of its duels.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
       <h2>Duels won of ${seeds.length} against each</h2><div class="wide"><table class="meetings" style="--bots:${rows.length}"><thead><tr><th class="name">Bot</th>${rows.map(({ bot }) => html`<th class="versus" title="${botLabel(bot)}">${portrait(bot)}<span class="hidden">${botLabel(bot)}</span></th>`)}<th>All</th></tr></thead>
@@ -39,7 +38,7 @@ export function openLeaderboard(root, app) {
   async function news() {
     try {
       report = await playComparison(second, app, compare);
-      paint(part('news'), changesAtAGlance(report, compare.duel));
+      paint(part('news'), changesAtAGlance(report));
     } catch (error) {
       paint(part('news'), html`<h2>The comparison stopped</h2><p class="problem">${error.message}</p>`);
     }
@@ -56,7 +55,7 @@ export function openLeaderboard(root, app) {
     const change = event.target.closest('[data-open]');
     if (cell) app.openDuel(league.first, cell.dataset.duel.split('|'), 'arena');
     if (change) {
-      const { seed, rival } = report.duels[compare.duel];
+      const { seed, rival } = report.duels[Number(change.dataset.duel)];
       app.openDuel(seed, [change.dataset.open, rival.id], 'replay', Number(change.dataset.at));
     }
   };

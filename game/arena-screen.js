@@ -13,6 +13,18 @@ const SEALED_MS = 420;
 const OPEN_MS = 1150;
 const SPEEDS = [1, 3, 10];
 
+/** All of a duel's rules in one line, with the engine's own numbers. */
+const THE_RULES = [
+  html`<b>${RULES.orders}</b> orders × <b>2</b>, seats swapped`,
+  html`<b>${RULES.size.join('–')}</b> units`,
+  html`Ceiling <b>${RULES.ceiling.join('–')}</b>`,
+  html`Cost <b>${RULES.costPerUnit}</b> a unit`,
+  html`Capacity <b>${RULES.capacity}</b> each`,
+  'Lowest valid bid wins',
+  html`Tie: seat <b>${RULES.tieGoesToSeat}</b>`,
+  'No valid bid: nobody',
+];
+
 /** Show the duel in `root`. Returns what the app needs to redraw it, stop it and steer it from the keyboard. */
 export function openArena(root, app) {
   let timer = null;
@@ -20,6 +32,7 @@ export function openArena(root, app) {
   let speed = 0;
 
   root.innerHTML = String(html`<section class="arena">
+    <p class="the-rules">${THE_RULES.map((rule) => html`<span>${rule}</span>`)}</p>
     <div class="order-line" data-part="order"></div>
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
@@ -175,9 +188,9 @@ function lowest(step, side) {
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
   const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
-  return html`<h2>Bot interface</h2><p>Lowest valid sealed bid wins, seat ${RULES.tieGoesToSeat} if equal, nobody if none</p>
+  return html`<h2>Bot<br> interface</h2>
     <table${luck && html` class="luck"`}><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}<span>${luck && ', random'}</span>)<span>: number | null</span></th></tr></thead>
-      <tbody><tr class="range"><th scope="row">from–to</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
+      <tbody><tr class="range"><th scope="row">range</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
         ${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
 }
 
