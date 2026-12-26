@@ -3,7 +3,7 @@ import { seedsFrom } from './round-robin-leaderboard.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { BUILT_IN_BOTS, botLabel } from './ten-built-in-bots.js';
 import { changesAtAGlance, playComparison } from './comparison-screen.js';
-import { html, paint, portrait } from './page-parts.js';
+import { grouped, html, paint, plural, portrait } from './page-parts.js';
 
 export function openLeaderboard(root, app) {
   const { league, compare } = app.settings;
@@ -26,7 +26,7 @@ export function openLeaderboard(root, app) {
     paint(part('head'), html`<h1>Round robin: ${botLabel(top.bot)} leads</h1>`);
     paint(part('table'), html`<table class="places" style="--bots:${rows.length}"><thead><tr><th></th><th class="name">${rows.length} bots</th><th title="Duels won">W</th><th title="Duels drawn">D</th><th title="Duels lost">L</th><th class="points" title="3 for a win, 1 for a draw">Points</th><th title="Average score of a duel">Avg</th></tr></thead>
       <tbody>${rows.map((row, i) => html`<tr><td class="rank">${i + 1}</td><th class="name" scope="row">${portrait(row.bot)}${botLabel(row.bot)}</th><td>${row.wins}</td><td class="less">${row.draws}</td><td>${row.losses}</td><td class="points">${row.points}</td><td class="average">${row.average.toFixed(0)}</td></tr>`)}</tbody></table>`);
-    paint(part('sum'), html`<p>Win 3, draw 1: ${top.wins} × 3 + ${top.draws} = ${top.points} points</p><p>Its ${top.wins} wins, of ${seeds.length} duels against each:</p>
+    paint(part('sum'), html`<p>${grouped(top.wins)} wins × 3 + ${plural(top.draws, 'draw')} = ${top.points} points</p><p>${whoBeats(rows)} Wins of ${seeds.length} each:</p>
       <table class="leader"><tbody><tr>${rows.slice(1).map(({ bot }) => meeting(top, bot, ({ wins }) => html`${portrait(bot)}${wins}`))}</tr></tbody></table>`);
     paint(part('foot'), html`<p>Press a square to watch the first of its duels.
       ${app.botChoices().some((bot) => bot.mine) && html`<label><input type="checkbox" name="mine"${league.mine ? html` checked` : ''}> Let my saved bots play too</label>`}</p>
@@ -68,6 +68,13 @@ export function openLeaderboard(root, app) {
 export function playLeague(line, app) {
   const { league } = app.settings;
   return line.run({ kind: 'league', bots: app.leagueBots().map((bot) => app.botRef(bot.id)), seeds: seedsFrom(league.first, league.count) });
+}
+
+/** The first thing the leader's row of results tells: who won more of their duels than it did. */
+function whoBeats([leader, ...others]) {
+  const better = others.filter(({ bot }) => leader.against[bot.id].losses > leader.against[bot.id].wins);
+  if (better.length === 0) return 'Nobody beats it.';
+  return better.length === 1 ? `Only ${botLabel(better[0].bot)} beats it.` : `${better.length} bots beat it.`;
 }
 
 /** One square: this row's bot against that column's, coloured by who won more of their duels. */

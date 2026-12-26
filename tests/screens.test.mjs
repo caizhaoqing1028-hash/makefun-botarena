@@ -100,7 +100,9 @@ test('the seed and the bots can be changed, and a wrong seed says so', async () 
 
 test('the replay explains an order, tries other bids, and finds the turning point', async () => {
   await open(`replay?${SHOWN}&step=1`);
+  assert.equal(await text('[data-action="turn"]'), 'Turning point: step 41');
   await page.click('[data-action="turn"]');
+  assert.deepEqual([await text('.step'), await text('[data-action="turn"]')], ['Step 41 of 60', 'This is the turning point']);
   assert.deepEqual(await all('.headline > *'), ['Order 11, playing 2: Taktik v2 lost on equal bids to seat 1', '18 would have won it, and the duel 173 to 146']);
   await page.click('.ledger .bid.a [aria-label="One point less"]');
   assert.equal(await text('.headline p'), 'With 18 it wins +9, and the duel ends 173 to 146');
@@ -195,7 +197,7 @@ test('the leaderboard has wins, draws, losses, points and averages, they add up,
     assert.deepEqual(moods[i], beaten.map((wins, j) => (j === i ? 'self' : wins > Number(meetings[j][i + 1]) ? 'up' : wins < Number(meetings[j][i + 1]) ? 'down' : 'even')), 'the colour says who won more');
   });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
-  assert.deepEqual(await all('[data-part="sum"] p'), ['Win 3, draw 1: 687 × 3 + 2 = 2063 points', 'Its 687 wins, of 100 duels against each:']);
+  assert.deepEqual(await all('[data-part="sum"] p'), ['687 wins × 3 + 2 draws = 2063 points', 'Only Falke beats it. Wins of 100 each:']);
   assert.deepEqual(await all('.leader td'), meetings[0].slice(2, 11), 'the leader\'s wins against each stand under the league');
   await open(`arena?${SHOWN}`);
   await page.until('document.querySelector(".board .place").textContent !== ""');
@@ -256,7 +258,7 @@ const glance = () => page.evaluate(`(() => { const cells = (row) => [...row.chil
 test('beside the table stands the same comparison: against each rival the wins, the points, the biggest gain and the biggest loss, and what they add up to', async () => {
   await open('leaderboard');
   const want = glanceOf('taktik-1', 'taktik-2');
-  assert.deepEqual(await all('.glance h2, .turned thead th, .glance > p'), ['Taktik v1 wins 7, v2 wins 34', 'Biggest changes', 'Taktik v1', 'Taktik v2', 'Score', 'Same 3 opponents, same 20 seeds', want.changed]);
+  assert.deepEqual(await all('.glance h2, .turned thead th, .glance > p'), ['Taktik v1 wins 7, v2 wins 34', 'Biggest changes', 'Taktik v1', 'Taktik v2', 'Score ±', 'Same 3 opponents, same 20 seeds', want.changed]);
   const shown = await glance();
   assert.deepEqual(shown, { lines: want.rivals.map(({ line }) => line), examples: want.rivals.map(({ examples }) => examples), foot: want.foot });
   assert.deepEqual([shown.lines[0], shown.examples[0][0], shown.foot, want.changed], [['Sprint', '4 16 wins', '+1,316'], ['Seed 3, order 25', 'no capacity', 'won at 18', '+15'], ['All 60 duels', '7 34 wins', '+2,886'], '1,394 of 3,600 orders changed']);

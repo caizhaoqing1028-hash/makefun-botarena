@@ -156,7 +156,7 @@ function controls(at, { log, turningPoint }) {
   const end = at === log.steps.length - 1;
   const button = (action, name, off) => html`<button data-action="${action}" aria-label="${name}" title="${name}"${off ? html` disabled` : ''}>${icon(action)}</button>`;
   return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<b class="step">Step ${at + 1} of ${log.steps.length}</b>
-    ${turningPoint && html`<button${at === turningPoint.step ? html` class="main"` : ''} data-action="turn" title="${turnTitle(log, turningPoint)}">Turning point: step ${turningPoint.step + 1}</button>`}
+    ${turningPoint && html`<button${at === turningPoint.step ? html` class="main"` : ''} data-action="turn" title="${turnTitle(log, turningPoint)}">${at === turningPoint.step ? 'This is the turning point' : `Turning point: step ${turningPoint.step + 1}`}</button>`}
     <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }
 

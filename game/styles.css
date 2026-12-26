@@ -214,12 +214,13 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .ledger th { padding: 0 0.3rem; font-size: 1.6rem; line-height: 2.3rem; text-align: center; white-space: nowrap; }
 .ledger th.a, .ledger th.b { color: var(--side); font-weight: 700; }
 .ledger .portrait { width: 2.5rem; margin: -0.3rem 0.4rem 0 0; vertical-align: bottom; }
-.ledger td { height: 2.5rem; padding: 0 0.3rem; border-top: 0.1rem solid var(--line); font-size: 2.1rem; line-height: 1; font-weight: 700; text-align: center; white-space: nowrap; }
+.ledger td { height: 2.2rem; padding: 0 0.3rem; border-top: 0.1rem solid var(--line); font-size: 1.95rem; line-height: 1; font-weight: 700; text-align: center; white-space: nowrap; }
 .ledger b { color: var(--side); }
 .ledger tr { cursor: pointer; }
 .ledger tr:not(.now) td { color: var(--quiet); font-weight: 600; }
 .ledger tr:not(.now):hover { background: #fff3c4; }
 .ledger .now { background: var(--label); }
+.ledger .now td { height: 3.1rem; font-size: 2.45rem; }
 .ledger td > button { min-height: 0; padding: 0; border: 0; background: none; }
 .ledger .bid.won, .ledger .bid.won b { background: var(--side); color: #fff; }
 .ledger .bid { color: var(--side); }
@@ -262,9 +263,9 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .standings p, .glance > p { font-size: 1.85rem; line-height: 2.2rem; white-space: nowrap; }
 .standings [data-part="sum"], .glance table + p { padding-top: 0.3rem; }
 .league .leader { margin-top: 0.15rem; table-layout: fixed; }
-.leader td { height: 4.2rem; }
-.leader .versus button { display: grid; justify-items: center; align-content: center; font-size: 1.8rem; line-height: 1.75rem; }
-.leader .portrait { width: 2.2rem; }
+.leader td { height: 4.6rem; }
+.leader .versus button { display: grid; justify-items: center; align-content: center; font-size: 1.85rem; line-height: 1.75rem; }
+.leader .portrait { width: 2.6rem; margin: 0; }
 .places .average { font-weight: 400; }
 .meetings { width: 100%; }
 .meetings tbody td, .meetings tbody th { height: 2.6rem; font-size: 1.6rem; text-align: center; }

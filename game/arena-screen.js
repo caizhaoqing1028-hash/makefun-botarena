@@ -107,6 +107,7 @@ export function openArena(root, app) {
       draw();
     },
     speed: () => { speed = (speed + 1) % SPEEDS.length; root.firstChild.style.setProperty('--speed', SPEEDS[speed]); draw(); },
+    replay: () => app.open('replay'),
     write: () => app.open('developer'),
     export: () => app.exportLog(),
     import: () => app.importLog(),
@@ -212,6 +213,6 @@ function controls(playing, at, log, speed) {
   return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}
     <button class="main" data-action="play">${icon(playing ? 'pause' : 'play')}${playing ? 'Pause' : 'Play'}</button>
     ${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<button data-action="speed" title="Playing speed">Speed ${speed}×</button>
-    <button data-action="write">Write a bot</button>
+    <button data-action="replay">Replay and explain</button><button data-action="write">Write a bot</button>
     <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }
