@@ -3,7 +3,7 @@ import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { viewFromLog } from './bot-interface.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById, botLabel } from './ten-built-in-bots.js';
-import { playComparison, winsInALine } from './comparison-screen.js';
+import { playComparison, winsOfBoth } from './comparison-screen.js';
 import { playLeague } from './leaderboard-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
@@ -12,18 +12,6 @@ import { capacitySum, cargo, grouped, html, icon, paint, plural, portrait, score
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
 const SPEEDS = [1, 3, 10];
-
-/** The rules, read off the engine's own numbers. What a bid has to meet stands on the trucks, ticked or crossed. */
-const RULE_PLATE = [
-  [`${RULES.orders} orders`, 'twice, seats swapped'],
-  [`${RULES.size.join('–')} units`, 'an order needs'],
-  [`${RULES.ceiling.join('–')} points`, 'is its ceiling'],
-  [`${RULES.costPerUnit} a unit`, 'is the cost'],
-  [`${RULES.capacity} units`, 'capacity each time'],
-  ['Lowest', 'valid sealed bid wins'],
-  [`Seat ${RULES.tieGoesToSeat}`, 'wins equal bids'],
-  ['Nobody', 'if no bid is valid'],
-];
 
 /** Show the duel in `root`. Returns what the app needs to redraw it, stop it and steer it from the keyboard. */
 export function openArena(root, app) {
@@ -35,12 +23,8 @@ export function openArena(root, app) {
     <div class="order-line" data-part="order"></div>
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
-    <div class="waybill">
-      <div data-part="strip"></div>
-      <div data-part="calls"></div>
-      <div class="doors" data-part="doors"></div>
-      <dl class="plate">${RULE_PLATE.map(([rule, about]) => html`<div><dt>${rule}</dt><dd>${about}</dd></div>`)}</dl>
-    </div>
+    <div class="waybill" data-part="strip"></div>
+    <div class="behind"><div class="contract" data-part="contract"></div><div class="doors" data-part="doors"></div></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -53,7 +37,7 @@ export function openArena(root, app) {
     paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed }));
     paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
-    paint(part('calls'), [0, 1].map((side) => call(log, step, side, sealed)));
+    paint(part('contract'), contract(log, step, sealed));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }
 
@@ -187,21 +171,25 @@ function lowest(step, side) {
   return [won, 'Lowest bid', `${bid} ${won ? '<' : '>'} ${other}`];
 }
 
-/** The very call the engine made: a bot sees this and nothing else. */
-function call(log, step, side, sealed) {
-  const view = Object.entries(viewFromLog(step, side)).map(([name, value]) => `${name}: ${value}`).join(', ');
-  const luck = botById(log.bots[side].id)?.bid.length > 1 ? ', random' : '';
-  return html`<p class="call ${SIDE[side]}"><b>${sideName(log, side)}</b> <code>bid({ ${view} }${luck})</code> ${sealed ? 'has answered' : html`returned <b>${step.bids[side] ?? 'null'}</b>`}</p>`;
+/** The bot interface with this order in it: what each bot was given, which is all it sees, and what it returned. */
+function contract(log, step, sealed) {
+  const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
+  const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
+  return html`<h2>Bot interface</h2><p>Sealed bids: the lowest valid one wins, seat ${RULES.tieGoesToSeat} if equal</p>
+    <table><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}${luck && ', random'})<span>: number | null</span></th></tr></thead>
+      <tbody>${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
 }
 
-/** The way to the two tables, each with its result in a line. */
+/** The way to the two tables, each with its result: where both bots stand, and what both versions won. */
 function doors(app, rows, report) {
-  const place = (id) => rows.findIndex((row) => row.bot.id === id) + 1;
-  const places = [...new Set(app.state.bots)].filter(place).map((id) => `${botLabel(rows[place(id) - 1].bot)} ${place(id)}${{ 1: 'st', 2: 'nd', 3: 'rd' }[place(id)] ?? 'th'}`);
-  const duels = (rows.length * (rows.length - 1)) / 2 * app.settings.league.count;
-  return html`<a href="#/leaderboard"><b>Leaderboard</b> ${rows.length > 0 && `${rows.length} bots, ${grouped(duels)} duels: ${places.join(', ') || `${botLabel(rows[0].bot)} leads`}`}</a>
-    <a href="#/compare"><b>Compare</b> ${report && winsInALine(report)}</a>`;
+  const placed = app.state.bots.map((id, side) => ({ side, place: rows.findIndex((row) => row.bot.id === id) + 1 }))
+    .filter(({ place }, side, both) => place > 0 && (side === 0 || place !== both[0].place)).sort((p, q) => p.place - q.place);
+  const places = placed.length > 0 ? placed.map(({ side, place }) => html` <b class="${SIDE[side]}">${nth(place)} ${botLabel(rows[place - 1].bot)}</b>`) : rows.slice(0, 1).map(({ bot }) => html` <b>1st ${botLabel(bot)}</b>`);
+  return html`<a href="#/leaderboard"><span>Leaderboard</span>${places}${rows.length > 0 && html` <small>of ${rows.length} bots</small>`}</a>
+    <a href="#/compare"><span>Compare</span>${report && winsOfBoth(report)}</a>`;
 }
+
+const nth = (place) => `${place}${(place % 100 - place % 10 !== 10 && { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10]) || 'th'}`;
 
 const envelope = () => html`<svg class="envelope" viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="3"/><path d="M3 4l27 20L57 4"/></svg>`;
 

@@ -59,7 +59,7 @@ test('every number and every crate on the arena is the engine\'s, order by order
       return Array.from({ length: 60 }, (_, i) => {
         if (i > 0) document.querySelector('[data-action="next"]').click();
         return { trucks: [...document.querySelectorAll('.truck')].map((truck) => [read(truck, '.seat'), read(truck, '.driver p'), read(truck, '.score b'), read(truck, '.hold b'), count(truck, '.cargo image'), count(truck, '.fresh'), [...truck.querySelectorAll('.terms li')].map((term) => term.className + ' ' + term.textContent.replace(/\\s+/g, ' ').trim())]),
-          crates: count(document, '.ruler [href="art/crate.webp"]'), blocks: count(document, '.ruler [href="art/block.webp"]'), calls: [...document.querySelectorAll('.call')].map((line) => line.textContent.replace(/\\s+/g, ' ').trim()) };
+          crates: count(document, '.ruler [href="art/crate.webp"]'), blocks: count(document, '.ruler [href="art/block.webp"]'), calls: [...document.querySelectorAll('.contract tr')].map((row) => [...row.children].map((cell) => cell.textContent.trim())) };
       });
     })()`);
     const { steps } = runDuel(seed, [botById(a), botById(b)]);
@@ -71,7 +71,9 @@ test('every number and every crate on the arena is the engine\'s, order by order
       });
       assert.deepEqual(shown[i].trucks, expected, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual([shown[i].crates, shown[i].blocks], [step.size, step.profit]);
-      shown[i].calls.forEach((line, side) => assert.ok(line.includes(`bid({ size: ${step.size}, ceiling: ${step.ceiling}, capacity: ${step.capacityBefore[side]}, ordersLeft: ${30 - step.order} }`) && line.endsWith(`returned ${step.bids[side]}`), line));
+      const [head, ...calls] = shown[i].calls;
+      assert.equal(head.join(' '), `Botbid({ size, ceiling, capacity, ordersLeft }${a === 'zufall' ? ', random' : ''}): number | null`);
+      assert.deepEqual(calls.map(([, ...values]) => values), [0, 1].map((side) => [step.size, step.ceiling, step.capacityBefore[side], 30 - step.order, `returned ${step.bids[side]}`].map(String)), 'the interface shows what the engine gave each bot and what it got back');
     });
   }
 });
@@ -179,7 +181,8 @@ test('the leaderboard adds up, and a square opens its duel', async () => {
   });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
   await open(`arena?${SHOWN}`);
-  assert.match(await text('.doors'), /10 bots, 4,500 duels: Taktik v2 1st, Marge 2nd/, 'the arena names both places');
+  await page.until('document.querySelectorAll(".doors small").length === 2');
+  assert.deepEqual(await all('.doors a'), ['Leaderboard 1st Taktik v2 2nd Marge of 10 bots', 'Compare Taktik v1 wins 7 Taktik v2 wins 34 of the same 60 duels'], 'the arena names both places and both versions');
   await page.click('.doors a');
   await page.until('document.querySelector(".places") !== null');
   await page.fill('[name="count"]', '3');
@@ -218,12 +221,31 @@ test('beside the table stands the same comparison, with every changed order of o
   assert.deepEqual(shown, lines[0]);
   assert.match(shown[4].join(' '), /^24 needs 5, has 2 won at 20 \+5$/);
   const each = shown.reduce((sum, [, , , points]) => sum + Number(points.replace('−', '-')), 0);
-  assert.equal(await text('.turned .subtotal'), `Sum in each playing +${each}`);
-  assert.ok((await text('.glance .sum')).endsWith(`${x.total[0]} + ${each} + ${each} = ${y.total[0]}`));
+  const sums = () => page.evaluate('[...document.querySelectorAll(".turned .subtotal")].map((row) => [...row.children].map((cell) => cell.textContent))');
+  assert.deepEqual(await sums(), [['Sum, the same in both playings', `+${each}`], ['Total', x.total.join(' to '), y.total.join(' to '), `+${2 * each}`]]);
   assert.equal(x.total[0] + each + each, y.total[0]);
   assert.deepEqual([x.winner, y.winner], [1, 0]);
   await page.click('.turned button');
   await page.until('location.hash.startsWith("#/replay?seed=15&a=taktik-2&b=sprint")');
+});
+
+test('where the two playings changed differently, each has its own sum, and both make the difference in points', async () => {
+  const { duels } = compareVersions(...['taktik-1', 'taktik-2'].map(botById), ['sprint', 'marge', 'falke'].map(botById), seedsFrom(1, 20));
+  const sumOf = ({ changes }, playing) => changes.filter(({ before }) => before.playing === playing).reduce((sum, { difference }) => sum + difference, 0);
+  const unlike = duels.findIndex((duel) => sumOf(duel, 1) !== sumOf(duel, 2));
+  assert.ok(unlike >= 0);
+  await open('compare');
+  await page.click(`[data-pick="${unlike}"]`);
+  await page.click('nav a[href="#/leaderboard"]');
+  await page.until('document.querySelectorAll(".turned .subtotal").length === 3');
+  const rows = await page.evaluate('[...document.querySelectorAll(".turned .subtotal")].map((row) => [...row.children].map((cell) => cell.textContent))');
+  const { x, y } = duels[unlike];
+  assert.match(rows[0][0], /^Sum of playing 1/);
+  assert.match(rows[1][0], /^Sum of playing 2/);
+  assert.deepEqual(rows[2].slice(0, 3), ['Total', x.total.join(' to '), y.total.join(' to ')]);
+  const [first, second, both] = rows.map((row) => Number(row.at(-1).replace('−', '-')));
+  assert.deepEqual([first, second, both], [sumOf(duels[unlike], 1), sumOf(duels[unlike], 2), y.total[0] - x.total[0]]);
+  assert.equal(first + second, both);
 });
 
 test('the comparison follows the picked duel, and a changed order opens its replay', async () => {

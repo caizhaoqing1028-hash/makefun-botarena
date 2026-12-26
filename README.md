@@ -24,7 +24,7 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 
 | Screen | What it is for |
 | --- | --- |
-| Arena | One order at a time: both bids sealed, then open. Each truck ticks or crosses the four things its bid has to meet, with the numbers. The ruler adds the order up: cost, bids, ceiling, profit. Below it stand the points of all 60 orders in the colour of who won them; a row adds up to its score. |
+| Arena | One order at a time: both bids sealed, then open. Each truck ticks or crosses the four things its bid has to meet, with the numbers. The ruler adds the order up: cost, bids, ceiling, profit. Below it stand the points of all 60 orders in the colour of who won them; a row adds up to its score. Under them stands the bot interface with this order's values in it: what each bot was given and what it returned. |
 | Replay | A finished duel, run a second time from its seed to see that the hash comes out the same. Any order as the log has it, line by line, with buttons to try another bid. The line shows who led after every order, and dashed how the duel would have gone on with the bid that would have won this one. |
 | Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. The squares say who beats whom, and a row of them adds up to the wins. Beside the table, what a new version of a bot changed: the wins against each rival, and one duel's changed orders in words. |
 | Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
