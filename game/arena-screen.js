@@ -3,6 +3,7 @@ import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { RANGES, viewFromLog } from './bot-interface.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById } from './ten-built-in-bots.js';
+import { playComparison, winsOfBoth } from './comparison-screen.js';
 import { playLeague } from './leaderboard-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
@@ -37,7 +38,7 @@ export function openArena(root, app) {
     <div class="trucks" data-part="trucks"></div>
     <div data-part="ruler"></div>
     <div class="waybill" data-part="strip"></div>
-    <div class="contract" data-part="contract"></div>
+    <div class="behind"><div class="contract" data-part="contract"></div><a class="door" href="#/compare" data-part="door"></a></div>
     <div class="controls" data-part="controls"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -54,14 +55,18 @@ export function openArena(root, app) {
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
   }
 
-  /** The league is played beside the duel, so both trucks can say where their bot stands. */
-  const line = oneAtATime();
+  /** Beside the duel the league is played, for the places on the trucks, and what the newer version of a bot won. */
+  const lines = [oneAtATime(), oneAtATime()];
   async function standing() {
+    paint(part('door'), html`<span>Compare</span>`);
     await new Promise((painted) => setTimeout(painted, 30)); // the duel first
     try {
-      league = await playLeague(line, app);
-      if (part('trucks')) draw();
-    } catch { /* a typed bot that fails says so on the leaderboard */ }
+      const [rows, report] = await Promise.all([playLeague(lines[0], app), playComparison(lines[1], app, app.settings.compare)]);
+      if (part('door') === null) return;
+      league = rows;
+      paint(part('door'), html`<span>Compare</span>${winsOfBoth(report)}`);
+      draw();
+    } catch { /* a typed bot that fails says so on the screen that shows it */ }
   }
 
   const wait = (ms) => { timer = setTimeout(tick, ms / SPEEDS[speed]); };
@@ -119,7 +124,7 @@ export function openArena(root, app) {
     app.chooseBot(Number(event.target.dataset.side), event.target.value);
   };
   draw();
-  return { draw, ready: standing(), stop() { pause(); line.stop(); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
+  return { draw, ready: standing(), stop() { pause(); lines.forEach((line) => line.stop()); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
 /** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
@@ -194,7 +199,7 @@ function lowest(step, side) {
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
   const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
-  return html`<h2>Bot interface</h2>
+  return html`<h2>Bot<br> interface</h2>
     <table${luck && html` class="luck"`}><thead><tr><th><span class="hidden">Bot</span>bid({</th>${views[0].map(([name], i) => html`<th><b>${name}</b>${i < views[0].length - 1 && ','}</th>`)}<th>}<span>${luck && ', random'}</span>)<span>: number | null</span></th></tr></thead>
       <tbody><tr class="range"><th scope="row">range</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
         ${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
