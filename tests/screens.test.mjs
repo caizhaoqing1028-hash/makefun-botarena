@@ -1,8 +1,8 @@
 // The screens in a real Chrome: every number shown is the engine's, every control does what it says.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { botById, botLabel } from '../game/ten-built-in-bots.js';
-import { seedsFrom } from '../game/round-robin-leaderboard.js';
+import { BUILT_IN_BOTS, botById, botLabel } from '../game/ten-built-in-bots.js';
+import { runRoundRobin, seedsFrom } from '../game/round-robin-leaderboard.js';
 import { runDuel } from '../game/thirty-orders-played-twice.js';
 import { compareVersions } from '../game/two-versions-on-the-same-seeds.js';
 import { playOutChange, winningBid } from '../game/why-an-order-was-won-or-lost.js';
@@ -172,13 +172,19 @@ test('the label says when a second run gave the same hash, and makes room for a 
   }
 });
 
-test('the leaderboard adds up, and a square opens its duel', async () => {
+test('the leaderboard has wins, draws, losses, points and averages, they add up, and a square opens its duel', async () => {
   await open('leaderboard');
-  const rows = await page.evaluate('[...document.querySelectorAll(".places tbody tr")].map((row) => [".versus", "td:not(.rank, .versus)"].map((cells) => [...row.querySelectorAll(cells)].map((cell) => Number(cell.textContent))))');
-  assert.equal(rows.length, 10);
-  rows.forEach(([squares, [won, drawn, points]], i) => {
-    assert.deepEqual([squares.reduce((sum, wins) => sum + wins, 0), won * 3 + drawn], [won, points], 'a row of squares adds up to the wins, wins and draws to the points');
-    assert.equal(squares.reduce((sum, wins, j) => (j === i ? sum : sum + 100 - wins - rows[j][0][i]), 0), drawn, 'what neither of a pair won of its 100 duels was drawn');
+  const [places, meetings] = await page.evaluate('[".places", ".meetings"].map((table) => [...document.querySelectorAll(table + " tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.trim())))');
+  assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".places thead tr:last-child th:not(.versus)")].map((head) => head.textContent)'), ['', 'Bot', 'W', 'D', 'L', 'Points', 'Avg']);
+  const league = runRoundRobin(BUILT_IN_BOTS, seedsFrom(1, 100));
+  assert.deepEqual(places.map(([, name, ...rest]) => [name, ...rest.slice(10)]), league.map((row) => [botLabel(row.bot), row.wins, row.draws, row.losses, row.points, row.average.toFixed(0)].map(String)));
+  places.forEach((row, i) => {
+    const [won, drawn, lost, points] = row.slice(12, 16).map(Number);
+    const beaten = meetings[i].slice(1, 11).map(Number); // of 100 duels against each, nothing against itself
+    assert.deepEqual([won + drawn + lost, won * 3 + drawn], [900, points], 'nine rivals, 100 duels each; 3 points a win, 1 a draw');
+    assert.deepEqual([beaten.reduce((sum, wins) => sum + wins, 0), Number(meetings[i][11])], [won, won], 'a row of squares adds up to the wins');
+    assert.equal(beaten.reduce((sum, wins, j) => (j === i ? sum : sum + 100 - wins - Number(meetings[j][i + 1])), 0), drawn, 'what neither of a pair won was drawn');
+    assert.deepEqual(row.slice(2, 12), beaten.map((wins, j) => (j === i ? '' : wins > Number(meetings[j][i + 1]) ? '+' : wins < Number(meetings[j][i + 1]) ? '−' : '=')), 'the sign says who won more');
   });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
   await open(`arena?${SHOWN}`);
@@ -188,7 +194,7 @@ test('the leaderboard adds up, and a square opens its duel', async () => {
   await page.until('document.querySelector(".places") !== null');
   await page.fill('[name="count"]', '3');
   await shows('.label p', '135');
-  await page.click('.versus.down button');
+  await page.click('.places .versus.down button');
   await page.until('location.hash.startsWith("#/arena?seed=1&")');
 });
 

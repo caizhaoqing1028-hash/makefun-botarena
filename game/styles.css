@@ -248,8 +248,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league tbody { border: 0.14rem solid var(--ink); }
 .league tbody tr { border-top: 0.1rem solid var(--ink); background: var(--paper); }
 .league tbody td, .league tbody th { padding: 0 0.35rem; white-space: nowrap; font-weight: 700; }
-.places tbody td, .places tbody th { height: clamp(2.2rem, 30rem / var(--bots), 3rem); font-size: clamp(1.5rem, 18.5rem / var(--bots), 1.85rem); }
-.places .portrait { width: clamp(2.1rem, 27.5rem / var(--bots), 2.75rem); margin: 0 0.35rem 0 0; vertical-align: -0.8rem; }
+.places tbody td, .places tbody th { height: clamp(2.2rem, 30rem / var(--bots), 3rem); font-size: clamp(1.4rem, 18.5rem / var(--bots), 1.8rem); }
+.places .portrait { width: clamp(2.1rem, 26rem / var(--bots), 2.6rem); margin: 0 0.35rem 0 0; vertical-align: -0.8rem; }
 .places .rank, .places .less { color: var(--quiet); font-weight: 400; }
 .places .rank { font-size: 1.5rem; }
 .places .less { font-size: 1.6rem; }
@@ -257,17 +257,24 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .places tbody .points { background: var(--label); }
 .standings [data-part="sum"] { padding-top: 0.35rem; font-size: 1.85rem; line-height: 2.2rem; white-space: nowrap; }
 .standings [data-part="sum"] span { display: block; }
-.places .caption th { padding: 0; line-height: 1.7rem; white-space: nowrap; }
-.places .versus { width: calc(18.6rem / var(--bots)); min-width: 1.45rem; padding: 0; text-align: center; } /* saved bots join, and the squares share the room */
-.places thead .portrait { width: 100%; max-width: 1.9rem; margin: 0; vertical-align: bottom; }
+.places .caption th { padding: 0; font-size: 1.4rem; line-height: 1.7rem; white-space: nowrap; }
+.places .versus { width: calc(11.8rem / var(--bots)); min-width: 1rem; padding: 0; text-align: center; } /* saved bots join, and the squares share the room */
+.places thead .versus { font-size: 1.15rem; font-weight: 400; }
+.places .average { font-weight: 400; }
+.meetings { width: 100%; }
+.meetings tbody td, .meetings tbody th { height: 2.6rem; font-size: 1.6rem; text-align: center; }
+.meetings tbody th { width: 1%; text-align: left; }
+.meetings .versus { padding: 0; text-align: center; }
+.meetings .portrait { width: 2.3rem; margin: 0 0.5rem 0 0; vertical-align: -0.65rem; }
+.meetings thead .portrait { margin: 0; vertical-align: bottom; }
 .league .bots .portrait { width: 3rem; margin: 0 0.6rem 0 0; vertical-align: -0.8rem; }
 .wide { overflow-x: auto; }
-.versus button { width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: #eef2f0; font-size: calc(clamp(1.1rem, 15rem / var(--bots), 1.5rem) * 2 / var(--digits)); }
-.versus.up button { background: color-mix(in srgb, #5fbf88 calc(var(--by) * 100%), #eef2f0); }
-.versus.down button { background: color-mix(in srgb, #f0947c calc(var(--by) * 100%), #eef2f0); }
+.versus button { width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: #eef2f0; font-size: 1.6rem; line-height: 1; }
+.versus.up button { background: color-mix(in srgb, #3fae70 calc(30% + var(--by) * 70%), #eef2f0); }
+.versus.down button { background: color-mix(in srgb, #ec7a5c calc(30% + var(--by) * 70%), #eef2f0); }
 .versus button:hover { outline: 0.2rem solid var(--ink); }
 .versus.self { background: var(--floor); }
-.places tbody .versus + .versus { border-left: 0.08rem solid var(--paper); }
+.league tbody .versus + .versus { border-left: 0.08rem solid var(--paper); }
 
 .league [data-part="foot"] > * { margin: 1.4rem 0 0.4rem; }
 .league [data-part="foot"] h2 { font-size: 2rem; }
