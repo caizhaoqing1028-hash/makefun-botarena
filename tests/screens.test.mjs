@@ -14,10 +14,10 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   await open(`arena?${SHOWN}&step=45`);
   assert.equal(await text('.duel h1'), 'Playing 2 of 2 Order 15 of 30 3 units, ceiling 25');
   assert.equal(await hash(), 'A22C51FF');
-  assert.deepEqual(await all('.score, .left, .seat'), ['125 points', '20 units left of 24', 'Seat 2', '128 points 119 + 9', '5 units left 8 − 3', 'Seat 1 wins ties']);
+  assert.deepEqual(await all('.score, .left, .seat'), ['125 points', '20 of 24 units left', 'Seat 2', '128 points 119 + 9', '8 − 3 = 5 units left', 'Seat 1 wins ties']);
   assert.deepEqual(await all('.bid :is(h2, .big)'), ['Taktik v2 bids', '19', 'Marge bids', '18']);
-  assert.deepEqual(await all('.bid li'), ['19 > cost 9', '19 ≤ ceiling 25', '3 ≤ 20 units left', '18 > cost 9', '18 ≤ ceiling 25', '3 ≤ 8 units left']);
-  assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".bid li")].map((term) => term.className)'), ['tick', 'tick', 'tick', 'tick', 'tick', 'tick']);
+  assert.deepEqual(await all('.bid li'), ['19 > cost 9', '19 ≤ ceiling 25', '3 ≤ 20 units left', 'not the lowest', '18 > cost 9', '18 ≤ ceiling 25', '3 ≤ 8 units left', 'the lowest bid']);
+  assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".bid li")].map((term) => term.className)'), ['tick', 'tick', 'tick', 'cross', 'tick', 'tick', 'tick', 'tick']);
   assert.deepEqual([await text('.verdict'), await text('.instead')], ['Marge wins: 18 is lower than 19', 'Taktik v2 would have won it with 17']);
   await page.click('[data-action="next"]');
   assert.equal(await text('.duel h1'), 'Playing 2 of 2 Order 16 of 30 1 unit, ceiling 26');
@@ -42,11 +42,13 @@ const counts = ({ size, ceiling, bids, capacityBefore }, side) => bids[side] !==
 
 /** The four terms of a bid, judged here from the rules alone: a tick, a cross, or open where there is no valid bid to judge. */
 function termsOf(step, side) {
-  const { size, ceiling, bids: { [side]: bid }, capacityBefore: { [side]: left } } = step;
+  const { size, ceiling, bids: { [side]: bid, [1 - side]: other }, capacityBefore: { [side]: left } } = step;
   const cost = size * 3;
   const room = size <= left ? `tick ${size} ≤ ${left} units left` : `cross ${size} > ${left} units left`;
-  if (bid === null) return [`open above cost ${cost}`, `open up to ceiling ${ceiling}`, room];
-  return [bid > cost ? `tick ${bid} > cost ${cost}` : `cross ${bid} ≤ cost ${cost}`, bid <= ceiling ? `tick ${bid} ≤ ceiling ${ceiling}` : `cross ${bid} > ceiling ${ceiling}`, room];
+  if (bid === null) return [`open above cost ${cost}`, `open up to ceiling ${ceiling}`, room, 'open no bid'];
+  const seat = step.seats.indexOf(side) + 1;
+  const last = !counts(step, side) ? 'open not a valid bid' : !counts(step, 1 - side) ? 'tick only valid bid' : bid === other ? `${seat === 1 ? 'tick' : 'cross'} equal, seat ${seat}` : bid < other ? 'tick the lowest bid' : 'cross not the lowest';
+  return [bid > cost ? `tick ${bid} > cost ${cost}` : `cross ${bid} ≤ cost ${cost}`, bid <= ceiling ? `tick ${bid} ≤ ceiling ${ceiling}` : `cross ${bid} > ceiling ${ceiling}`, room, last];
 }
 
 /** Who gets an order and why, judged from the rules alone. */
@@ -88,7 +90,7 @@ test('every number and every crate on the arena is the engine\'s, order by order
       const trucks = [0, 1].map((side) => {
         const [won, left, total, seat] = [step.winner === side, step.capacityBefore[side], step.totalAfter[side], step.seats.indexOf(side) + 1];
         return [seat === 1 ? 'Seat 1 wins ties' : 'Seat 2', won ? `${total}points${total - step.profit} + ${step.profit}` : `${total}points`,
-          won ? `${left - step.size} units left ${left} − ${step.size}` : `${left} units left of 24`, 24 - step.capacityAfter[side], won ? step.size : 0];
+          `${won ? `${left} − ${step.size} = ${left - step.size}` : `${left} of 24`} units left`, 24 - step.capacityAfter[side], won ? step.size : 0];
       });
       assert.deepEqual(shown[i].trucks, trucks, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual(shown[i].bids, [0, 1].map((side) => [`${names[side]} ${step.bids[side] === null ? 'passes' : 'bids'}`, `${step.bids[side] ?? '–'}`, termsOf(step, side)]), `seed ${seed}, step ${i + 1}`);
