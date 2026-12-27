@@ -99,8 +99,8 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .left i { padding: 0 0.3rem; border: 0.16rem solid var(--label); border-radius: 0.3rem; font-style: normal; } /* ringed like the crates it loaded, below */
 .truck .hold { left: 1.7rem; right: 1.7rem; top: 13.55rem; }
 .cargo { display: block; width: 100%; }
-.tally { position: absolute; left: 0.45rem; bottom: 0.5rem; padding: 0 0.5rem; border-radius: 0.2rem; background: var(--paper); color: var(--ink); font-size: 1.3rem; font-weight: 700; line-height: 1.65rem; white-space: nowrap; } /* the shipping label: these places are taken */
-.cargo .place { fill: none; stroke: #71827b; stroke-width: 1.2; }
+.tally { position: absolute; right: 0.5rem; top: 0.55rem; padding: 0 0.5rem; border-radius: 0.2rem; background: var(--paper); color: var(--ink); font-size: 1.3rem; font-weight: 700; line-height: 1.65rem; white-space: nowrap; } /* the shipping label, on the places that fill last */
+.cargo .place { fill: none; stroke: #55655e; stroke-width: 1.2; }
 .cargo .fresh rect { fill: none; stroke: #ffc400; stroke-width: 3; }
 .seat { top: 23.7rem; color: var(--ink); font-size: 1.35rem; font-weight: 700; line-height: 2rem; text-align: center; }
 .duel { display: grid; grid-template-rows: auto minmax(0, 1fr); padding-bottom: 0.3rem; }
