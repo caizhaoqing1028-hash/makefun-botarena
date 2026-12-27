@@ -132,7 +132,7 @@ test('an exported log opens again with its hash, and an edited one is caught', a
   await bring(edited);
   await shows('.checks h2', 'This log does not check out');
   assert.match(await text('.checks .bad'), /The file says A22C51FF, its content gives [0-9A-F]{8}/);
-  assert.deepEqual(await all('.stamp'), []);
+  assert.deepEqual(await all('.stamp.broken'), ['59 of 60 orders follow the rules'], 'the order changed by hand is the one that breaks them');
   writeFileSync(edited, 'not a log');
   await bring(edited);
   await shows('.notice', 'This is not JSON');

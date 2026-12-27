@@ -162,14 +162,14 @@ test('the ledger on the replay is the log, line by line', async () => {
 });
 
 test('the label says when a second run gave the same hash, and makes room for a long seed', async () => {
-  const label = () => page.evaluate('["span", ".stamp", ".barcode"].map((one) => [...document.querySelectorAll(".label " + one)].map((found) => found.textContent.replace(/\\s+/g, " ").trim() || "drawn"))');
+  const label = () => page.evaluate('["span", ".stamp"].map((one) => [...document.querySelectorAll(".label " + one)].map((found) => found.textContent.replace(/\\s+/g, " ").trim() || "drawn"))');
   await open(`arena?${SHOWN}`);
-  assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run'], [], ['drawn']]);
+  assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run', '60 of 60 ordersfollow the rules'], ['60 of 60 ordersfollow the rules']]);
   await open(`replay?${SHOWN}`);
-  assert.deepEqual(await label(), [['Seed', 'Log hash', 'Re-run:same hash'], ['Re-run:same hash'], []]);
+  assert.deepEqual(await label(), [['Seed', 'Log hash', 'Re-run:same hash'], ['Re-run:same hash']]);
   for (const screen of ['arena', 'replay']) {
     await open(`${screen}?seed=123456&a=taktik-2&b=marge`);
-    assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run'], [], []]);
+    assert.deepEqual(await label(), [['Seed', 'Log hash same when re-run'], []]);
     assert.ok(await page.evaluate('document.querySelector("header").offsetHeight < 100'), 'the label stays one line high');
   }
 });
@@ -183,22 +183,22 @@ test('one line on the arena states every rule with the engine\'s numbers, and al
 
 test('the leaderboard has wins, draws, losses, points and averages, they add up, and a square opens its duel', async () => {
   await open('leaderboard');
-  const [places, meetings] = await page.evaluate('[".places", ".meetings"].map((table) => [...document.querySelectorAll(table + " tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.trim())))');
-  const moods = await page.evaluate('[...document.querySelectorAll(".meetings tbody tr")].map((row) => [...row.querySelectorAll(".versus")].map((cell) => cell.className.split(" ").at(-1)))');
-  assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".places thead th")].map((head) => head.textContent)'), ['', '10 bots', 'W', 'D', 'L', 'Points', 'Avg']);
+  const rows = await page.evaluate('[...document.querySelectorAll(".places tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.trim()))');
+  const [places, squares] = [rows.map((row) => row.slice(0, 7)), rows.map((row) => row.slice(7).map(Number))];
+  const moods = await page.evaluate('[...document.querySelectorAll(".places tbody tr")].map((row) => [...row.querySelectorAll(".versus")].map((cell) => cell.className.split(" ").at(-1)))');
+  assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".places thead th")].map((head) => head.textContent)'), ['', '10 bots', 'W', 'D', 'L', 'Points', 'Avg', ...BUILT_IN_BOTS.map((_, i) => String(i + 1))]);
   const league = runRoundRobin(BUILT_IN_BOTS, seedsFrom(1, 100));
   assert.deepEqual(places.map(([, ...shown]) => shown), league.map((row) => [botLabel(row.bot), row.wins, row.draws, row.losses, row.points, row.average.toFixed(0)].map(String)));
   places.forEach((row, i) => {
     const [won, drawn, lost, points] = row.slice(2, 6).map(Number);
-    const beaten = meetings[i].slice(1, 11).map(Number); // of 100 duels against each, nothing against itself
+    const beaten = squares[i]; // of 100 duels against each, nothing against itself
     assert.deepEqual([won + drawn + lost, won * 3 + drawn], [900, points], 'nine rivals, 100 duels each; 3 points a win, 1 a draw');
-    assert.deepEqual([beaten.reduce((sum, wins) => sum + wins, 0), Number(meetings[i][11])], [won, won], 'a row of squares adds up to the wins');
-    assert.equal(beaten.reduce((sum, wins, j) => (j === i ? sum : sum + 100 - wins - Number(meetings[j][i + 1])), 0), drawn, 'what neither of a pair won was drawn');
-    assert.deepEqual(moods[i], beaten.map((wins, j) => (j === i ? 'self' : wins > Number(meetings[j][i + 1]) ? 'up' : wins < Number(meetings[j][i + 1]) ? 'down' : 'even')), 'the colour says who won more');
+    assert.equal(beaten.reduce((sum, wins) => sum + wins, 0), won, 'a row of squares adds up to the wins');
+    assert.equal(beaten.reduce((sum, wins, j) => (j === i ? sum : sum + 100 - wins - squares[j][i]), 0), drawn, 'what neither of a pair won was drawn');
+    assert.deepEqual(moods[i], beaten.map((wins, j) => (j === i ? 'self' : wins > squares[j][i] ? 'up' : wins < squares[j][i] ? 'down' : 'even')), 'the colour says who won more');
   });
   assert.deepEqual(await all('.label p b'), ['4,500', '270,000']);
-  assert.deepEqual(await all('[data-part="sum"] p'), ['687 wins × 3 + 2 draws = 2063 points', 'Only Falke beats it. Wins of 100 each:']);
-  assert.deepEqual(await all('.leader td'), meetings[0].slice(2, 11), 'the leader\'s wins against each stand under the league');
+  assert.deepEqual(await all('.league > .over > *, .league > [data-part="sum"]'), ['Round robin: Taktik v2 leads', 'Duels won of 100 against each bot', 'Win 3 points, draw 1: 687 × 3 + 2 = 2063. Only Falke beats Taktik v2.']);
   await open(`arena?${SHOWN}`);
   await page.until('document.querySelector(".board .place").textContent !== ""');
   assert.deepEqual(await all('.board .place, .door'), ['League: 1st of 10', 'League: 2nd of 10', 'Compare Taktik v1 wins 7 Taktik v2 wins 34 of the same 60 duels'], 'the trucks on the arena say where their bots stand, and the box what the newer version won');
@@ -206,7 +206,7 @@ test('the leaderboard has wins, draws, losses, points and averages, they add up,
   await page.until('document.querySelector(".places") !== null');
   await page.fill('[name="count"]', '3');
   await shows('.label p', '135');
-  await page.click('.meetings .versus.down button');
+  await page.click('.places .versus.down button');
   await page.until('location.hash.startsWith("#/arena?seed=1&")');
 });
 
@@ -227,7 +227,7 @@ test('the score sheets are the engine\'s, filled where the duel was won, and the
 });
 
 const RIVALS = ['sprint', 'marge', 'falke'];
-/** The comparison as the panel beside the league has to show it, worked out from the duels' own logs. */
+/** The comparison as the table below the league has to show it, worked out from the duels' own logs. */
 function glanceOf(older, newer) {
   const total = (points) => `${points < 0 ? '−' : '+'}${Math.abs(points).toLocaleString('en')}`;
   const did = ({ winner, bids: [bid], size, capacityBefore: [left], decidedBy }) => (winner === 0 ? `won at ${bid}` : size > left ? 'no capacity' : bid === null ? 'passed' : `${decidedBy === 'tie' ? 'tied' : 'lost'} at ${bid}`);
@@ -248,22 +248,22 @@ function glanceOf(older, newer) {
     const first = (best) => changes.filter(({ gain }) => gain === best).sort((p, q) => p.before.playing - q.before.playing)[0];
     const gains = changes.map(({ gain }) => gain);
     const examples = [first(Math.max(...gains)), first(Math.min(...gains))].map(({ seed, before, after, gain }) => [`Seed ${seed}, order ${before.order}${before.playing === 2 ? ' 2nd' : ''}`, did(before), did(after), total(gain)]);
-    return { line: [botLabel(botById(id)), `${wins[0]} ${wins[1]} wins`, total(sum)], examples, wins, sum };
+    return { line: [botLabel(botById(id)), `${wins[0]} ${wins[1]}`, total(sum), ...examples[0]], range: examples.map(([, , , by]) => by), wins, sum };
   });
   const add = (what) => rivals.reduce((sum, rival) => sum + what(rival), 0);
-  return { rivals, foot: ['All 60 duels', `${add(({ wins }) => wins[0])} ${add(({ wins }) => wins[1])} wins`, total(add(({ sum }) => sum))], changed: `${count.toLocaleString('en')} of 3,600 orders changed` };
+  return { rows: rivals.map(({ line }) => line), foot: ['All 60 duels', `${add(({ wins }) => wins[0])} ${add(({ wins }) => wins[1])}`, total(add(({ sum }) => sum)), `${count.toLocaleString('en')} of 3,600 orders changed, ${total(Math.max(...rivals.map(({ range }) => Number(range[0]))))} to ${total(Math.min(...rivals.map(({ range }) => Number(range[1].replace('−', '-')))))}`] };
 }
-const glance = () => page.evaluate(`(() => { const cells = (row) => [...row.children].map((cell) => cell.textContent.replace(/\\s+/g, ' ').trim()); return { lines: [...document.querySelectorAll('.turned .rival-line')].map(cells), examples: [...document.querySelectorAll('.turned tbody')].map((group) => [...group.querySelectorAll('[data-open]')].map(cells)), foot: cells(document.querySelector('.turned tfoot tr')) }; })()`);
+const glance = () => page.evaluate(`(() => { const cells = (row) => [...row.children].map((cell) => cell.textContent.replace(/\\s+/g, ' ').trim()); return { rows: [...document.querySelectorAll('.turned tbody tr')].map(cells), foot: cells(document.querySelector('.turned tfoot tr')) }; })()`);
 
-test('beside the table stands the same comparison: against each rival the wins, the points, the biggest gain and the biggest loss, and what they add up to', async () => {
+test('below the league stands the same comparison: against each rival the wins, the points, the biggest gain and the biggest loss, and what they add up to', async () => {
   await open('leaderboard');
   const want = glanceOf('taktik-1', 'taktik-2');
-  assert.deepEqual(await all('.glance h2, .turned thead th, .glance > p'), ['Taktik v1 wins 7, v2 wins 34', 'Biggest changes', 'Taktik v1', 'Taktik v2', 'Score ±', 'Same 3 opponents, same 20 seeds', want.changed]);
+  assert.deepEqual(await all('.glance .over > *, .turned thead th'), ['Taktik v1 wins 7, v2 wins 34', 'Same 3 opponents, same 20 seeds', 'Every changed order', 'Opponent', 'Wins', 'Score gained', 'Biggest change', 'Taktik v1', 'Taktik v2', '']);
   const shown = await glance();
-  assert.deepEqual(shown, { lines: want.rivals.map(({ line }) => line), examples: want.rivals.map(({ examples }) => examples), foot: want.foot });
-  assert.deepEqual([shown.lines[0], shown.examples[0][0], shown.foot, want.changed], [['Sprint', '4 16 wins', '+1,316'], ['Seed 3, order 25', 'no capacity', 'won at 18', '+15'], ['All 60 duels', '7 34 wins', '+2,886'], '1,394 of 3,600 orders changed']);
-  await page.click('.turned tbody:nth-of-type(3) [data-open]:last-child button');
-  const [seed, order] = want.rivals[2].examples[1][0].match(/\d+/g);
+  assert.deepEqual(shown, want);
+  assert.deepEqual([shown.rows[0], shown.foot], [['Sprint', '4 16', '+1,316', 'Seed 3, order 25', 'no capacity', 'won at 18', '+15'], ['All 60 duels', '7 34', '+2,886', '1,394 of 3,600 orders changed, +15 to −10']]);
+  await page.click('.turned tr:nth-child(3) [data-open] button');
+  const [seed, order] = want.rows[2][3].match(/\d+/g);
   await page.until(`location.hash.startsWith("#/replay?seed=${seed}&a=taktik-2&b=falke&step=${order}")`);
 });
 
@@ -275,8 +275,8 @@ test('the panel follows the versions picked on the comparison screen: turned rou
   await page.click('nav a[href="#/leaderboard"]');
   await page.until('document.querySelector(".glance h2")?.textContent.startsWith("Taktik v2 wins 34")');
   const want = glanceOf('taktik-2', 'taktik-1');
-  assert.deepEqual(await glance(), { lines: want.rivals.map(({ line }) => line), examples: want.rivals.map(({ examples }) => examples), foot: want.foot });
-  assert.deepEqual(want.foot.slice(1), ['34 7 wins', '−2,886']);
+  assert.deepEqual(await glance(), want);
+  assert.deepEqual(want.foot.slice(1), ['34 7', '−2,886', '1,394 of 3,600 orders changed, +10 to −15']);
 });
 
 test('the comparison follows the picked duel, and a changed order opens its replay', async () => {

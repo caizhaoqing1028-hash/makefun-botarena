@@ -12,7 +12,7 @@ import { BUILT_IN_BOTS, botById } from '../game/ten-built-in-bots.js';
 import { explainOrder, findTurningPoint, playOutChange, winningBid } from '../game/why-an-order-was-won-or-lost.js';
 import { runRoundRobin, seedsFrom } from '../game/round-robin-leaderboard.js';
 import { compareVersions } from '../game/two-versions-on-the-same-seeds.js';
-import { code39 } from '../game/log-barcode.js';
+import { brokenOrders } from '../game/check-every-order-by-the-rules.js';
 
 const order = { number: 1, size: 4, ceiling: 23 };
 const seeds = seedsFrom(0, 300);
@@ -255,13 +255,17 @@ test('the duel in the screenshots: one order won back would have turned it', () 
   assert.equal(log.steps[turn.step].decidedBy, 'tie');
 });
 
-test('the barcode spells the hash: five bars and four gaps a sign, three of the nine wide', () => {
-  const { bars, width } = code39('A22C51FF');
-  assert.equal(bars.length, 10 * 5);
-  assert.equal(width, 10 * 15 + 9);
-  for (let sign = 0; sign < 10; sign += 1) {
-    const own = bars.slice(sign * 5, sign * 5 + 5);
-    const gaps = own.slice(1).map(([x], i) => x - own[i][0] - own[i][1]);
-    assert.equal([...own.map(([, w]) => w), ...gaps].filter((w) => w === 3).length, 3);
-  }
+test('a second check, which calls none of the code that played the duel, passes every order and catches a log changed by hand', () => {
+  for (const [i, bot] of BUILT_IN_BOTS.entries()) for (const seed of [1, 943, 5000 + i]) assert.deepEqual(brokenOrders(runDuel(seed, [bot, BUILT_IN_BOTS[(i + 3) % 10]])), []);
+  const caught = (at, change) => { const log = runDuel(943, ['taktik-2', 'marge'].map(botById)); change(log.steps[at], log); return brokenOrders(log); };
+  for (const [at, rule, change] of [
+    [4, 'thirty orders, played twice', (step) => { step.order = 6; }],
+    [59, 'the same orders in both playings', (step) => { step.ceiling += step.ceiling < 28 ? 1 : -1; }],
+    [12, 'seats swapped', (step) => { step.seats = [1, 0]; }],
+    [44, 'the lowest valid bid wins', (step) => { step.bids[0] = 17; }],
+    [44, 'capacity spent by the winner alone', (step) => { step.capacityBefore[0] += 1; }],
+    [44, 'profit is the bid minus the cost', (step) => { step.profit += 1; }],
+    [59, 'profit is the bid minus the cost', (step, log) => { log.total = [log.total[0] + 1, log.total[1]]; }],
+  ]) assert.deepEqual(caught(at, change), [{ step: at, rule }]);
+  assert.equal(caught(3, (step) => { step.size = 6; })[0].rule, 'the size and ceiling an order can have');
 });

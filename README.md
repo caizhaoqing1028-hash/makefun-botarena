@@ -26,7 +26,7 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 | --- | --- |
 | Arena | All the rules in the top line, then one order at a time: both bids sealed, then open. Each truck ticks or crosses the four things its bid has to meet, with the numbers. The ruler adds the order up: cost, bids, ceiling, profit. Below it stand the points of all 60 orders in the colour of who won them; a row adds up to its score. Under them stands the bot interface with this order's values in it: what each bot was given and what it returned. |
 | Replay | A finished duel, run a second time from its seed to see that the hash comes out the same. Any order as the log has it, line by line, with buttons to try another bid. The line shows who led after every order, and dashed how the duel would have gone on with the bid that would have won this one. |
-| Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. Wins, draws, losses, points and average score, and the leader's wins against each bot, which add up to its row; a table below has them for all ten. Beside it, what a new version of a bot changed against each rival: its wins, its score, and the order that gained the most and the one that lost the most, which open their replay. |
+| Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. Wins, draws, losses, points and average score, and in the same row the duels won against each of the others, which add up to the wins. Below it, what a new version of a bot changed against each rival: its wins, its score, and the order that changed the most, which opens its replay. |
 | Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
 | Developer | Write a bot, run it, open any of its 60 orders, save versions, move duel logs in and out as JSON. |
 
@@ -77,7 +77,8 @@ and a test fails when the copy is out of date.
 Export writes the seed, both bots, the rules and all 60 settled orders as JSON, with a hash: the first eight digits of the SHA-256 of the log's
 text with sorted keys. The same seed and bots always give the same hash. Import checks four things and names what fails:
 the hash, that every result follows from the bids, that the orders are the ones the seed gives, and that the bots, asked again, bid the same.
-The bars beside the hash are the same eight digits in Code 39, so a scanner reads them.
+The label beside the hash counts the orders that follow the rules. [`game/check-every-order-by-the-rules.js`](game/check-every-order-by-the-rules.js)
+works each of them out again from the log, without the code that played them; a log changed by hand shows which order breaks which rule.
 
 ## Tests and screenshots
 

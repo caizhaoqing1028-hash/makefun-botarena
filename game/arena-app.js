@@ -9,7 +9,7 @@ import { openReplay } from './replay-screen.js';
 import { openLeaderboard } from './leaderboard-screen.js';
 import { openComparison } from './comparison-screen.js';
 import { openDeveloper } from './developer-screen.js';
-import { barcode } from './log-barcode.js';
+import { brokenOrders } from './check-every-order-by-the-rules.js';
 import { download, grouped, html, icon, paint } from './page-parts.js';
 import { RULES } from './lowest-valid-bid-wins.js';
 
@@ -171,14 +171,20 @@ export function startApp(main, header) {
 
 const pairsOf = (count) => (count * (count - 1)) / 2;
 
-/** A duel's label. Its hash was counted from two runs: the replay says so in a stamp, where the other screens carry the barcode. A long seed takes the room of either. */
+/** How many orders of the log keep every rule, worked out by code that did not play them. */
+const byTheRules = (log) => {
+  const broken = brokenOrders(log);
+  return html`<p class="stamp rules ${broken.length > 0 && 'broken'}" title="${broken.length === 0 ? 'Each order was worked out again from the rules and the log' : `Step ${broken[0].step + 1}: ${broken[0].rule}`}">${icon(broken.length === 0 ? 'tick' : 'cross')}<span>${log.steps.length - broken.length} of ${log.steps.length} orders<br>follow the rules</span></p>`;
+};
+
+/** A duel's label. Its hash was counted from two runs: the replay says so in a stamp, where the other screens say how many of its orders keep the rules. A long seed takes the room of either. */
 const duelLabel = ({ log, hash, again, checks }, stamped) => {
   const roomy = log.seed < 1000;
   const same = again === hash && html` ${icon('tick')} same when re-run`;
   return html`<label class="field"><span>Seed</span><input name="seed" inputmode="numeric" maxlength="6" value="${log.seed}" size="${Math.max(3, String(log.seed).length)}" title="Type a seed and press Enter"></label>
   <button type="button" class="dice" data-random title="Play a random seed" aria-label="Play a random seed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="7.8" cy="7.8" r="2"/><circle cx="16.2" cy="16.2" r="2"/><circle cx="12" cy="12" r="2"/></svg></button>
   <p class="field"><span>${checks ? 'Hash of the imported log' : html`Log hash${!(stamped && roomy) && same}`}</span><b>${hash}</b></p>
-  ${roomy && (stamped && same ? html`<p class="stamp">${icon('tick')}<span>Re-run:<br>same hash</span></p>` : barcode(hash))}`;
+  ${roomy && (stamped && same ? html`<p class="stamp">${icon('tick')}<span>Re-run:<br>same hash</span></p>` : byTheRules(log))}`;
 };
 
 const tableLabel = ({ first, count }, what, duels, withOrders) => html`<label class="field"><span>First seed</span><input name="first" inputmode="numeric" maxlength="6" value="${first}" size="${Math.max(2, String(first).length)}"></label>
