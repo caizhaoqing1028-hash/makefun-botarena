@@ -38,7 +38,7 @@ export async function importDuelLogJson(text, playAgain) {
 
 const pass = (detail) => ({ ok: true, detail });
 const fail = (detail) => ({ ok: false, detail });
-const placeOf = (step) => `playing ${step.playing}, order ${step.order}`;
+const placeOf = (step) => `round ${step.playing}, order ${step.order}`;
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isSide = (value) => value === 0 || value === 1;

@@ -29,7 +29,7 @@ test('a typed bot runs, and every mistake is named with its line', async () => {
   assert.equal(await run(bot('  return view.ceiling + 1;'), 'over the ceiling of'), 0);
   assert.equal(await run(bot('  return Math.floor(view.size * 3 + 1 + random() * 3);'), 'of 60'), 0);
   await page.click('.result .cell[data-step="33"]');
-  assert.match(await text('.headline h1'), /^Order 4, playing 2/, 'every order of the result opens in the replay');
+  assert.match(await text('.headline h1'), /^Round 2, order 4/, 'every order of the result opens in the replay');
   await open('developer');
   assert.equal(await run(bot('  while (true) {}'), 'was stopped after 3 seconds. It never answered the order of size'), 0);
   await page.click('[data-action="export"]'); // the page is still alive
@@ -81,7 +81,7 @@ test('a slow bot cannot draw over a screen or a duel that was opened after it', 
   await page.evaluate('location.hash = "#/developer"');
   await page.until('document.querySelector(\'[data-action="compare"]\') !== null');
   await leave('[data-action="compare"]', `replay?${SHOWN}&step=41`);
-  await shows('.headline h1', 'Order 11, playing 2');
+  await shows('.headline h1', 'Round 2, order 11');
   await page.evaluate('location.hash = "#/arena"');
   await page.until('document.querySelector(".truck") !== null');
   await page.fill('select[data-side="0"]', 'mine:My bot:2');
@@ -132,7 +132,7 @@ test('an exported log opens again with its hash, and an edited one is caught', a
   await bring(edited);
   await shows('.checks h2', 'This log does not check out');
   assert.match(await text('.checks .bad'), /The file says A22C51FF, its content gives [0-9A-F]{8}/);
-  assert.match(await text('.checks'), /At playing 2, order 15 the .+ does not follow from the bids/, 'the order changed by hand is named');
+  assert.match(await text('.checks'), /At round 2, order 15 the .+ does not follow from the bids/, 'the order changed by hand is named');
   assert.deepEqual(await all('.again.broken'), ['Re-run from the seed A22C51FF'], 'the seed still gives the duel as it was played');
   await page.click('nav a[href="#/arena"]');
   await shows('.stamp.broken', '59 of 60 orders follow the rules');

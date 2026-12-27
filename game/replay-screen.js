@@ -65,7 +65,7 @@ function whyOf(duel, at) {
 }
 
 function whatHappened(log, step) {
-  const place = `Order ${step.order}, playing ${step.playing}`;
+  const place = `Round ${step.playing}, order ${step.order}`;
   if (step.winner === null) return `${place}: nobody won it`;
   const loser = 1 - step.winner;
   const name = sideName(log, loser);
@@ -110,10 +110,10 @@ function ledger(duel, at, trial) {
   const from = Math.min(Math.max(at - 1, 0), log.steps.length - 3);
   const pair = (values) => html`<b class="a">${values[0]}</b> : <b class="b">${values[1]}</b>`;
   const line = (step, index) => html`<tr class="${index === at ? 'now' : ''}" data-step="${index}">
-    <td>${step.playing}</td><td><button data-step="${index}" aria-label="Playing ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
+    <td>${step.playing}</td><td><button data-step="${index}" aria-label="Round ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
     ${[0, 1].map((side) => html`<td class="bid ${SIDE[side]}${step.winner === side ? ' won' : ''}">${index === at ? tryBids(duel, at, side, trial?.side === side ? trial : null) : step.bids[side] ?? 'pass'}</td>`)}
     <td class="${SIDE[step.winner] ?? 'nobody'}"><b>${step.winner === null ? 'nobody' : html`<span>${sideName(log, step.winner)}</span> ${signed(step.profit)}`}</b></td><td>${pair(step.capacityAfter)}</td><td>${pair(step.totalAfter)}</td></tr>`;
-  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th>`)}<th>Winner</th><th>Capacity left</th><th>Score</th></tr></thead>
+  return html`<table class="ledger"><thead><tr><th>Round</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th>`)}<th>Winner</th><th>Capacity left</th><th>Score</th></tr></thead>
     <tbody>${log.steps.slice(from, from + 3).map((step, i) => line(step, from + i))}</tbody></table>`;
 }
 

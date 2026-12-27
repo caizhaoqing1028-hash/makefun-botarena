@@ -21,7 +21,7 @@ export function brokenOrders({ steps, total }) {
     const rules = {
       'thirty orders, played twice': step.playing === (again ? 2 : 1) && step.order === (i % RULES.orders) + 1 && steps.length === 2 * RULES.orders,
       'the size and ceiling an order can have': within(step.size, RULES.size) && within(step.ceiling, RULES.ceiling),
-      'the same orders in both playings': !again || (step.size === steps[i - RULES.orders].size && step.ceiling === steps[i - RULES.orders].ceiling),
+      'the same orders in both rounds': !again || (step.size === steps[i - RULES.orders].size && step.ceiling === steps[i - RULES.orders].ceiling),
       'seats swapped': same(step.seats, again ? [1, 0] : [0, 1]),
       'the lowest valid bid wins': step.winner === winner,
       'capacity spent by the winner alone': same(step.capacityBefore, left) && same(step.capacityAfter, add(left, winner, -step.size)),

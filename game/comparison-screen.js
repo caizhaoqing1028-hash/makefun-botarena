@@ -167,7 +167,7 @@ function changeChart(app, { x, y, changes }, [older, newer]) {
   const groups = [1, 2].map((playing) => changes.filter((change) => change.before.playing === playing));
   return html`<div class="chart${changes.length > 24 ? ' dense' : ''}" style="--n:${Math.max(changes.length, 12)}">
     <div class="versions-side"><p>${botMenu(app, 'x', 'Before', older.id)}<b>${portrait(older)}${x.total[0]}<small>: ${x.total[1]}</small></b></p><span>Order</span><p>${botMenu(app, 'y', 'After', newer.id)}<b>${portrait(newer)}${y.total[0]}<small>: ${y.total[1]}</small></b></p></div>
-    ${groups.map((group, i) => group.length > 0 && html`<div class="playing" style="flex-grow:${group.length}" role="group" aria-label="Playing ${i + 1}"><h3>Playing ${i + 1}</h3>${group.map(column)}</div>`)}
+    ${groups.map((group, i) => group.length > 0 && html`<div class="playing" style="flex-grow:${group.length}" role="group" aria-label="Round ${i + 1}"><h3>Round ${i + 1}</h3>${group.map(column)}</div>`)}
   </div>`;
 }
 
@@ -178,7 +178,7 @@ function turnedInto(x, y) {
 
 const earned = (step) => (step.winner === 0 ? step.profit : 0);
 const sumOf = (changes, when) => changes.reduce((sum, change) => sum + earned(change[when]), 0);
-const orderName = (step) => `Playing ${step.playing}, order ${step.order}`;
+const orderName = (step) => `Round ${step.playing}, order ${step.order}`;
 
 function shortReason(step) {
   if (step.size > step.capacityBefore[0]) return `${step.capacityBefore[0]} left`;

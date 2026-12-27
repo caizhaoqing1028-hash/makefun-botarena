@@ -24,7 +24,7 @@ A link holds the seed, both bots and the order, so it opens the same moment of t
 
 | Screen | What it is for |
 | --- | --- |
-| Arena | All the rules in the top line, then one order at a time: both bids sealed, then open. Each bot stands behind its bid, beside the four things the bid has to meet, each ticked or crossed with its numbers. Its truck shows its score, the units it has left and the crates it has loaded. The ruler adds the order up: cost, bids, ceiling, profit. Below stand the points of all 60 orders in the colour of who won them; a row adds up to its score. Under them stands the bot interface with this order's values in it: what each bot was given and what it returned. |
+| Arena | All the rules in the top line, then one order at a time: both bids sealed, then open. The two bots hold one board. On it stand their bids, each beside the four things it has to meet, ticked or crossed with its numbers; a ruler that adds the order up (cost, bids, ceiling, profit); who wins and why; and the bid that would have won it for the other bot. Each truck shows its bot's score, the units it has left and the crates it has loaded, the new ones ringed. Below stand the points of all 60 orders in the colour of who won them; a row adds up to its score. Under them stands the bot interface: what each value can be, and what both bots were given on this order and returned. |
 | Replay | A finished duel, run a second time from its seed: both hashes stand side by side. Any order as the log has it, between the one before and the one after, with buttons to try another bid. The line shows who led after every order, and dashed how the duel would have gone on with the bid that would have won this one. |
 | Leaderboard | Ten bots, every one against every other on the same 100 seeds: 4,500 duels. Wins, draws, losses, points and average score, and in the same row the duels won against each of the others, which add up to the wins. Below it, what a new version of a bot changed on the same 60 duels: the wins of both versions, for each rival the order that gained the most, and the order that lost the most. Each opens its replay. |
 | Compare | Two versions of a bot against the same rivals and seeds: their score on every seed, every order whose result changed, and whether the new version chose that or an earlier choice led to it. |
@@ -59,7 +59,7 @@ export default function bid(view, random) {
 | --- | --- |
 | `size` | units the order needs, 1 to 5 |
 | `ceiling` | the most it pays, 8 to 28 |
-| `capacity` | units this bot has left in this playing |
+| `capacity` | units this bot has left in this round |
 | `ordersLeft` | orders still to come after this one |
 
 Nothing a bot is given tells it the rival's bid. The same view must always give the same answer, or the duel could not be replayed:

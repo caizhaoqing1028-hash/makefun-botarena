@@ -98,7 +98,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .score b { font-size: 6rem; line-height: 0.92; }
 .left { top: 11.05rem; font-size: 1.22rem; line-height: 1.8rem; white-space: nowrap; }
 .left b { font-size: 1.75rem; }
-.left i { color: var(--label); font-style: normal; } /* as many as the crates ringed below */
+.left i { padding: 0 0.3rem; border: 0.16rem solid var(--label); border-radius: 0.3rem; font-style: normal; } /* ringed like the crates it loaded, below */
 .truck .hold { left: 1.7rem; right: 1.7rem; top: 13.55rem; }
 .cargo { display: block; width: 100%; }
 .cargo .place { fill: none; stroke: #71827b; stroke-width: 1.2; }
@@ -110,9 +110,8 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .board::after { left: auto; right: 1.25rem; }
 .order-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: -1.3rem; padding: 0 0.6rem; }
 .order-line .portrait { width: 9.4rem; }
-.order-line h1 { margin-bottom: 1.9rem; font-size: 2.6rem; line-height: 1.1; text-align: center; white-space: nowrap; }
-.order-line :is(span, small) { display: block; font-size: 1.7rem; font-weight: 400; }
-.order-line small { font-weight: 700; }
+.order-line h1 { margin-bottom: 1.4rem; font-size: 2.75rem; line-height: 1.15; text-align: center; white-space: nowrap; }
+.order-line span { display: block; font-size: 1.9rem; font-weight: 400; }
 .bids { display: grid; grid-template-columns: 1fr 1fr; }
 .bids .bid { grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); gap: 0 0.7rem; align-items: center; padding: 0.55rem 1rem 0.35rem; border-radius: 0.8rem 0 0 0; }
 .bids .bid + .bid { border-radius: 0 0.8rem 0 0; }
@@ -290,7 +289,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league .turned tbody .older { background: #a9bdf1; }
 .league .turned tbody .newer { background: var(--a); color: #fff; }
 .turned .portrait { width: 2rem; margin: 0 0.4rem 0 0; vertical-align: -0.55rem; }
-.turned tfoot { border-top: 0.14rem solid var(--ink); font-weight: 700; }
+.turned tfoot { background: var(--ink); color: #fff; font-weight: 700; }
 .turned button { min-height: 0; padding: 0; border: 0; background: none; font-weight: inherit; }
 .turned [data-open] { cursor: pointer; }
 .turned [data-open]:hover { outline: 0.14rem solid var(--ink); }
@@ -418,7 +417,8 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .bids { grid-template-columns: minmax(0, 1fr); }
   .order-line { margin-bottom: -0.2rem; }
   .order-line .portrait { width: 5rem; }
-  .order-line h1 { font-size: 2rem; }
+  .order-line h1 { font-size: 1.75rem; white-space: normal; }
+  .order-line span { font-size: 1.3rem; }
   .verdict { padding: 0.4rem 0.6rem; font-size: 1.6rem; line-height: 1.25; }
   .verdict, .instead, .controls .door { white-space: normal; }
   .bids .bid + .bid { border-radius: 0; }

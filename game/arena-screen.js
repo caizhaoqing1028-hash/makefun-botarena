@@ -45,7 +45,7 @@ export function openArena(root, app) {
     const { log } = duel;
     const step = log.steps[at];
     const [text, winner] = verdict(log, at, sealed);
-    paint(part('order'), html`${portrait(log.bots[0])}<h1><span>Playing ${step.playing} of 2</span> Order ${step.order} of ${RULES.orders} <small>${plural(step.size, 'unit')}, ceiling ${step.ceiling}</small></h1>${portrait(log.bots[1])}`);
+    paint(part('order'), html`${portrait(log.bots[0])}<h1><span>Round ${step.playing}, order ${step.order} of ${RULES.orders}</span> ${plural(step.size, 'unit')}, ceiling ${step.ceiling}</h1>${portrait(log.bots[1])}`);
     paint(part('bids'), [0, 1].map((side) => bidCard(log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed, small: true }));
     paint(part('verdict'), html`<p class="verdict ${SIDE[winner] ?? ''}" style="--long:${text.length}">${text}</p><p class="instead">${instead(log, step, at, sealed)}</p>`);
@@ -159,7 +159,7 @@ function truck(app, log, step, side, sealed) {
   return html`<section class="truck ${SIDE[side]}">
     <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
     <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
-    <p class="left">${won ? html`<b>${left} <i>− ${step.size}</i> = ${step.capacityAfter[side]}</b>` : html`<b>${left}</b> of ${RULES.capacity}`} units left</p>
+    <p class="left">${won ? html`<b>${left} − <i>${step.size}</i> = ${step.capacityAfter[side]}</b>` : html`<b>${left}</b> of ${RULES.capacity}`} units left</p>
     <div class="hold">${cargo(left, sealed ? left : step.capacityAfter[side])}</div>
     <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
   </section>`;

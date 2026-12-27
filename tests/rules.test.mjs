@@ -260,7 +260,7 @@ test('a second check, which calls none of the code that played the duel, passes 
   const caught = (at, change) => { const log = runDuel(943, ['taktik-2', 'marge'].map(botById)); change(log.steps[at], log); return brokenOrders(log); };
   for (const [at, rule, change] of [
     [4, 'thirty orders, played twice', (step) => { step.order = 6; }],
-    [59, 'the same orders in both playings', (step) => { step.ceiling += step.ceiling < 28 ? 1 : -1; }],
+    [59, 'the same orders in both rounds', (step) => { step.ceiling += step.ceiling < 28 ? 1 : -1; }],
     [12, 'seats swapped', (step) => { step.seats = [1, 0]; }],
     [44, 'the lowest valid bid wins', (step) => { step.bids[0] = 17; }],
     [44, 'capacity spent by the winner alone', (step) => { step.capacityBefore[0] += 1; }],
