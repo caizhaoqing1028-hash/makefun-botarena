@@ -21,7 +21,7 @@ TILT = math.radians(10)
 
 TRUCK = 5.88         # length of a truck
 CAB = 1.2            # length of its cab
-FLOOR_TO_ROOF = 2.08
+FLOOR_TO_ROOF = 2.44  # tall enough for a bid to be read from across the yard
 DEEP = 1.0           # how far everything reaches back
 
 
@@ -438,7 +438,7 @@ def truck(colour, mirror):
     model.box(TRUCK - 0.03, TRUCK + 0.02, 0.48, 0.62, material('tail', '#d3201a', rough=0.4, glow=0.6), -0.01, 0.1, bevel=0.015)
     for x in (0.64, 4.62, 5.12, 5.5):
         wheel(model, x)
-    return (-0.2, TRUCK + 0.2, -0.2, 2.3)
+    return (-0.2, TRUCK + 0.2, -0.2, FLOOR_TO_ROOF + 0.22)
 
 
 def carton(_colour=None, _mirror=False):

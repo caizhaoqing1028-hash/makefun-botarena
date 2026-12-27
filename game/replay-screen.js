@@ -4,14 +4,14 @@ import { playOutChange, winningBid } from './why-an-order-was-won-or-lost.js';
 import { priceRuler, reasonFor } from './price-ruler.js';
 import { leadChart } from './all-sixty-orders.js';
 import { botById } from './ten-built-in-bots.js';
-import { html, icon, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
+import { capacitySum, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
   root.innerHTML = String(html`<section class="replay">
     <div class="headline" data-part="headline"></div>
     <div data-part="ruler"></div>
-    <div class="waybill"><div class="wide" data-part="ledger"></div><div class="wide" data-part="chart"></div></div>
+    <div class="waybill"><div class="wide" data-part="account"></div><div class="wide" data-part="chart"></div></div>
     <div class="controls" data-part="controls"></div>
     <div class="waybill reasons" data-part="reasons"></div>
     <div data-part="import"></div>
@@ -31,7 +31,7 @@ export function openReplay(root, app) {
     const answer = trial ? tried(change) : wouldHave(duel, at, focus);
     paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
     paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
-    paint(part('ledger'), ledger(duel, at, trial));
+    paint(part('account'), account(duel, at, trial));
     paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side)));
     paint(part('chart'), leadChart(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
@@ -103,17 +103,15 @@ function tried({ step, side, bid, after }) {
   return `With ${bid} ${order}, and the duel ends ${after.total[side]} to ${after.total[1 - side]}`;
 }
 
-/** The log itself, a line an order: the one before, this one and the next, so its sums can be checked from line to line. */
-function ledger(duel, at, trial) {
+/** What the log holds for this order, a line a bot: its bid, and its capacity and score as the sums that changed them. */
+function account(duel, at, trial) {
   const { log } = duel;
-  const from = Math.min(Math.max(at - 1, 0), log.steps.length - 3);
-  const pair = (values) => html`<b class="a">${values[0]}</b> : <b class="b">${values[1]}</b>`;
-  const line = (step, index) => html`<tr class="${index === at ? 'now' : ''}" data-step="${index}">
-    <td>${step.playing}</td><td><button data-step="${index}" aria-label="Playing ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
-    ${[0, 1].map((side) => html`<td class="bid ${SIDE[side]}${step.winner === side ? ' won' : ''}">${index === at ? tryBids(duel, at, side, trial?.side === side ? trial : null) : step.bids[side] ?? 'pass'}</td>`)}
-    <td class="${SIDE[step.winner] ?? 'nobody'}"><b>${step.winner === null ? 'nobody' : `${sideName(log, step.winner)} ${signed(step.profit)}`}</b></td><td>${pair(step.capacityAfter)}</td><td>${pair(step.totalAfter)}</td></tr>`;
-  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}${sideName(log, side)}</th>`)}<th>Winner</th><th>Capacity left</th><th>Score</th></tr></thead>
-    <tbody>${log.steps.slice(from, from + 3).map((step, i) => line(step, from + i))}</tbody></table>`;
+  const step = log.steps[at];
+  return html`<table class="account"><thead><tr><th>Step ${at + 1} of ${log.steps.length}</th><th>Seat</th><th>Bid</th><th>Capacity left</th><th>Score</th></tr></thead>
+    <tbody>${[0, 1].map((side) => {
+      const won = step.winner === side;
+      return html`<tr class="${SIDE[side]}${won ? ' won' : ''}"><th scope="row">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th><td>${step.seats.indexOf(side) + 1}</td><td class="bid">${tryBids(duel, at, side, trial?.side === side ? trial : null)}</td><td>${capacitySum(step, side, won)}</td><td>${scoreSum(step, side, won)}</td></tr>`;
+    })}</tbody></table>`;
 }
 
 /** A side's bid on the open order, between the buttons that try one point less or more. */

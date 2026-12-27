@@ -26,13 +26,10 @@ export function pointsByOrder(log, current, shown) {
   const inside = (step, index, open) => open && (step.winner === null ? '–' : step.profit);
   return html`<div class="strip" role="group" aria-label="The points won on all 60 orders">${PLAYINGS.map((playing) => {
     const last = log.steps[Math.min(shown, playing * RULES.orders) - 1];
-    return html`<p class="strip-name"><b>Playing ${playing}</b> Seat 1: ${sideName(log, playing - 1)}</p>
+    return html`<p class="strip-name"><b>Points, playing ${playing}</b> ${sideName(log, playing - 1)} in seat 1</p>
       <div class="cells">${orderButtons(log, playing, current, { shown, inside })}</div>
       <p class="strip-points" title="Points in playing ${playing}">${last?.playing === playing && pair(last.scoreAfter)}</p>`;
-  })}
-    <p class="strip-name">Points won, – if nobody</p>
-    <p class="cells numbers" aria-hidden="true">${Array.from({ length: RULES.orders }, (_, i) => html`<span${i + 1 === log.steps[current]?.order ? html` class="now"` : ''}>${i + 1}</span>`)}</p>
-    <p class="strip-points total" title="Points in the whole duel">${pair(log.steps[shown - 1]?.totalAfter ?? [0, 0])}</p></div>`;
+  })}</div>`;
 }
 
 /**
