@@ -130,7 +130,7 @@ export function changesAtAGlance({ duels, versions: [older, newer], changed, x, 
   const change = ({ before, after, step, difference, duel }) => html`<td class="where" data-open="${newer.id}" data-duel="${duels.indexOf(duel)}" data-at="${step}" title="Seed ${duel.seed}, ${orderName(before).toLowerCase()}: ${resultOf(before)} became ${resultOf(after)}. Open the replay"><button>Seed ${duel.seed}, order ${before.order}</button></td>${did(before, 'older')}${did(after, 'newer')}<td class="${tone(difference)}">${signed(difference)}</td>`;
   const rival = ({ rival: bot }) => html`<th scope="row">${portrait(bot)}<span>${botLabel(bot)}</span></th>`;
   const worst = biggestChange(duels, -1);
-  return html`<div class="outcome"><h2>${botLabel(older)} ${icon('to')} ${shortName(newer, older)}</h2><b>${x.wins} ${icon('to')} ${y.wins}</b><p>wins of the same ${plural(duels.length, 'duel')}</p></div>
+  return html`<div class="outcome"><h2>${botLabel(older)} ${icon('to')} ${shortName(newer, older)}</h2><b>${x.wins} ${icon('to')} ${y.wins}</b><p>wins of the same ${plural(duels.length, 'duel')}<br>3 opponents × ${plural(each, 'seed')}</p></div>
     <div class="wide"><table class="turned"><thead><tr><th>Opponent</th><th>Wins</th><th>Score</th><th>Biggest gain</th><th><span>${botLabel(older)}</span></th><th><span>${botLabel(newer)}</span></th><th></th></tr></thead>
       <tbody>${[0, 1, 2].map((slot) => duels.slice(slot * each, (slot + 1) * each)).map((own) => {
         const best = biggestChange(own, 1);

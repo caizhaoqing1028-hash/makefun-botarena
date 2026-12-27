@@ -274,7 +274,7 @@ const glance = () => page.evaluate(`(() => { const cells = (row) => [...row.chil
 test('below the league stands the same comparison: against each rival the wins, the points, the biggest gain and the biggest loss, and what they add up to', async () => {
   await open('leaderboard');
   const want = glanceOf('taktik-1', 'taktik-2');
-  assert.deepEqual(await all('.outcome > *, .turned thead th'), ['Taktik v1 v2', '7 34', 'wins of the same 60 duels', 'Opponent', 'Wins', 'Score', 'Biggest gain', 'Taktik v1', 'Taktik v2', '']);
+  assert.deepEqual(await all('.outcome > *, .turned thead th'), ['Taktik v1 v2', '7 34', 'wins of the same 60 duels 3 opponents × 20 seeds', 'Opponent', 'Wins', 'Score', 'Biggest gain', 'Taktik v1', 'Taktik v2', '']);
   const shown = await glance();
   assert.deepEqual(shown, want);
   assert.deepEqual([shown.rows[0], shown.rows[3], shown.foot], [['Sprint', '4 16', '+1,316', 'Seed 3, order 25', 'no capacity', 'won at 18', '+15'], ['Marge', 'biggest loss', 'Seed 4, order 7', 'won at 19', 'passed', '−10'], ['All 60', '7 34', '+2,886', '1,394 of 3,600 orders changed']]);

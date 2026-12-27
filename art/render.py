@@ -126,19 +126,6 @@ def cut(thing, *tools, sharp=False):
             thing.modifiers.move(thing.modifiers.find(hole.name), 0)
 
 
-def wheel(model, x, front=-0.02):
-    tyre = material('tyre', '#171c1c', rough=0.75)
-    rim = material('rim', '#dfe5e2', rough=0.3, metal=0.55)
-    dark = material('steel', '#1b2623', rough=0.5)
-    model.disc(x, 0.2, 0.2, tyre, front, front + 0.3, bevel=0.035)
-    model.disc(x, 0.2, 0.118, rim, front - 0.012, front + 0.1, bevel=0.012)
-    model.disc(x, 0.2, 0.082, dark, front - 0.016, front + 0.1)
-    model.disc(x, 0.2, 0.05, rim, front - 0.045, front + 0.1, bevel=0.012)
-    for i in range(6):
-        turn = math.pi / 3 * i
-        model.disc(x + 0.1 * math.cos(turn), 0.2 + 0.1 * math.sin(turn), 0.009, dark, front - 0.018, front, sides=12)
-
-
 def ring(model, x, z, radius, thick, look, y=0.0):
     bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=thick, major_segments=64, minor_segments=20, location=(model.x(x), y, z), rotation=(math.pi / 2, 0, 0))
     for face in bpy.context.object.data.polygons:

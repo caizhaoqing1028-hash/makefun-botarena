@@ -28,7 +28,6 @@ export const SIDE = ['a', 'b'];
 
 /** A side's capacity and its score at an order: the number, or the sum that changed it when it `won`. */
 export const capacitySum = (step, side, won) => (won ? html`${step.capacityBefore[side]} <i>−</i> ${step.size} <i>=</i> ${step.capacityAfter[side]}` : step.capacityBefore[side]);
-export const scoreSum = (step, side, won) => (won ? html`${step.totalAfter[side] - step.profit} <i>+</i> ${step.profit} <i>=</i> ${step.totalAfter[side]}` : step.totalAfter[side]);
 
 const FACES = ['sprint', 'marge', 'falke', 'pegel', 'krume', 'mitte', 'nachzug', 'taktik-1', 'taktik-2', 'zufall'];
 /** A bot's face. One without a picture, such as every bot somebody typed in, is a carton with a face drawn on it. */

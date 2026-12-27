@@ -3,7 +3,7 @@ import { seedsFrom } from './round-robin-leaderboard.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { BUILT_IN_BOTS, botLabel } from './ten-built-in-bots.js';
 import { changesAtAGlance, playComparison } from './comparison-screen.js';
-import { grouped, html, paint, plural, portrait } from './page-parts.js';
+import { html, paint, portrait } from './page-parts.js';
 
 export function openLeaderboard(root, app) {
   const { league, compare } = app.settings;
