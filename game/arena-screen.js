@@ -6,7 +6,7 @@ import { botById } from './ten-built-in-bots.js';
 import { playComparison, winsOfBoth } from './comparison-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
-import { capacitySum, cargo, html, icon, paint, portrait, SIDE, sideName } from './page-parts.js';
+import { capacitySum, cargo, html, icon, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -34,8 +34,8 @@ export function openArena(root, app) {
     <p class="the-rules">${THE_RULES.map((rule) => html`<span>${rule}</span>`)}</p>
     <div class="yard"><div data-part="truck-0"></div><div class="duel"><div class="order-line" data-part="order"></div><div class="bids" data-part="bids"></div><div data-part="ruler"></div><div data-part="verdict"></div></div><div data-part="truck-1"></div></div>
     <div class="waybill" data-part="strip"></div>
-    <div class="behind"><div class="contract" data-part="contract"></div><a class="door" href="#/compare" data-part="door"></a></div>
-    <div class="controls" data-part="controls"></div>
+    <div class="contract" data-part="contract"></div>
+    <div class="controls"><div data-part="controls"></div><a class="door" href="#/compare" data-part="door"></a></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
 
@@ -44,7 +44,7 @@ export function openArena(root, app) {
     const { log } = duel;
     const step = log.steps[at];
     const [text, winner] = verdict(log, at, sealed);
-    paint(part('order'), html`${portrait(log.bots[0])}<h1><span>Playing ${step.playing} of 2</span> Order ${step.order} of ${RULES.orders}</h1>${portrait(log.bots[1])}`);
+    paint(part('order'), html`${portrait(log.bots[0])}<h1><span>Playing ${step.playing} of 2</span> Order ${step.order} of ${RULES.orders} <small>${plural(step.size, 'unit')}, ceiling ${step.ceiling}</small></h1>${portrait(log.bots[1])}`);
     paint(part('bids'), [0, 1].map((side) => bidCard(log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed, small: true }));
     paint(part('verdict'), html`<p class="verdict ${SIDE[winner] ?? ''}" style="--long:${text.length}">${text}</p>`);
@@ -57,11 +57,11 @@ export function openArena(root, app) {
   /** Beside the duel the comparison is played, for what the newer version of a bot won. */
   const line = oneAtATime();
   async function compared() {
-    paint(part('door'), html`<span>Compare</span>`);
+    paint(part('door'), 'Compare versions');
     await new Promise((painted) => setTimeout(painted, 30)); // the duel first
     try {
       const report = await playComparison(line, app, app.settings.compare);
-      if (part('door') !== null) paint(part('door'), html`<span>Compare</span>${winsOfBoth(report)}`);
+      if (part('door') !== null) paint(part('door'), html`Compare ${winsOfBoth(report)}`);
     } catch { /* a typed bot that fails says so on the screen that shows it */ }
   }
 
@@ -103,7 +103,6 @@ export function openArena(root, app) {
       draw();
     },
     speed: () => { speed = (speed + 1) % SPEEDS.length; root.firstChild.style.setProperty('--speed', SPEEDS[speed]); draw(); },
-    replay: () => app.open('replay'),
     write: () => app.open('developer'),
     export: () => app.exportLog(),
     import: () => app.importLog(),
@@ -131,7 +130,8 @@ function verdict(log, at, sealed) {
   if (step.winner === null) return [validRange(step) === null ? 'No bid can be valid: nobody gets it' : 'No valid bid: nobody gets it', null];
   const name = sideName(log, step.winner);
   if (step.decidedBy === 'tie') return [`Equal bids go to seat ${RULES.tieGoesToSeat}: ${name} wins`, step.winner];
-  return [`${name} wins with ${step.bids[step.winner]}, the ${step.decidedBy === 'only-valid' ? 'only' : 'lowest'} valid bid`, step.winner];
+  const [won, lost] = [step.bids[step.winner], step.bids[1 - step.winner]];
+  return [step.decidedBy === 'only-valid' ? `${name} wins with ${won}, the only valid bid` : `${name} wins: ${won} is lower than ${lost}`, step.winner];
 }
 
 /** How the duel ended: the higher total wins, equal totals are a draw. */
@@ -178,16 +178,17 @@ function lowest(step, side) {
   if (step.checks[side] !== 'valid') return [null, 'not a valid bid'];
   if (step.decidedBy === 'only-valid') return [true, 'only valid bid'];
   if (step.decidedBy === 'tie') return [won, `equal, seat ${step.seats.indexOf(side) + 1}`];
-  return [won, won ? 'the lowest bid' : 'not the lowest'];
+  const enough = step.bids[1 - side] - (step.seats[RULES.tieGoesToSeat - 1] === side ? 0 : 1); // equal bids go to one seat
+  return [won, won ? 'the lowest bid' : enough > costOf(step.size) ? `${enough} would win` : 'not the lowest'];
 }
 
-/** The bot interface with this order in it: what each bot was given, which is all it sees, and what it returned. */
+/** The bot interface: its type, with what each value can be, and under it the two calls of this order, which are all a bot sees. */
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
-  const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
-  return html`<table${luck && html` class="luck"`}><thead><tr><th><b>Bot interface</b>bid({</th>${views[0].map(([name], i) => html`<th><i>${name}</i>${i < views[0].length - 1 && ','}</th>`)}<th>}<span>${luck && ', random'}</span>)<span>: number | null</span></th></tr></thead>
-      <tbody><tr class="range"><th scope="row">range</th>${views[0].map(([name]) => html`<td>${RANGES[name].join('–')}</td>`)}<td><span>null is a pass</span></td></tr>
-        ${[0, 1].map((side) => html`<tr class="${SIDE[side]}"><th scope="row"><span>${sideName(log, side)}</span></th>${views[side].map(([, value]) => html`<td>${value}</td>`)}<td>${sealed ? html`<span>has answered</span>` : html`<span>returned</span> <b>${step.bids[side] ?? 'null'}</b>`}</td></tr>`)}</tbody></table>`;
+  const end = log.bots.some(({ id }) => botById(id)?.bid.length > 1) ? '}, random)' : '})';
+  const call = (name, values, answer) => html`<th scope="row"><span>${name}</span></th><td>bid({</td>${values.map(([key, value], i) => html`<td><i>${key}:</i> ${value}${i < values.length - 1 && ','}</td>`)}<td>${end}${answer}</td>`;
+  return html`<table><tr>${call('Bot interface', views[0].map(([key]) => [key, RANGES[key].join('–')]), html`: number | null <small>null is a pass</small>`)}</tr>
+    ${[0, 1].map((side) => html`<tr class="${SIDE[side]}">${call(sideName(log, side), views[side], sealed ? ' has answered' : html` returned <b>${step.bids[side] ?? 'null'}</b>`)}</tr>`)}</table>`;
 }
 
 const envelope = () => html`<svg class="envelope" viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="3"/><path d="M3 4l27 20L57 4"/></svg>`;
@@ -198,6 +199,6 @@ function controls(playing, at, log, speed) {
   return html`${button('first', 'First order', at === 0)}${button('back', 'Step back', at === 0)}
     <button class="main" data-action="play">${icon(playing ? 'pause' : 'play')}${playing ? 'Pause' : 'Play'}</button>
     ${button('next', 'Step forward', end)}${button('last', 'Last order', end)}<button data-action="speed" title="Playing speed">Speed ${speed}×</button>
-    <button data-action="replay">Replay and explain</button><button data-action="write">Write a bot</button>
+    <button data-action="write">Write a bot</button>
     <button class="apart" data-action="export">Export log JSON</button><button data-action="import">Import log JSON</button>`;
 }

@@ -100,11 +100,8 @@ function rivalCard(app, { duels, versions: [older, newer] }, slot, chosen) {
   </section>`;
 }
 
-/** The comparison in a box: how many of the same duels either version won. */
-export function winsOfBoth({ duels, versions, x, y }) {
-  const name = (i) => (botLabel(versions[i]).length > 12 ? shortName(versions[i], versions[1 - i]) : botLabel(versions[i]));
-  return html`${[x, y].map(({ wins }, i) => html` <b>${name(i)} wins ${wins}</b>`)} <small>of the same ${plural(duels.length, 'duel')}</small>`;
-}
+/** The comparison in a few words: how many of the same duels either version won. */
+export const winsOfBoth = ({ versions: [older, newer], x, y }) => html`${botLabel(older)} ${icon('to')} ${shortName(newer, older)}: <b>${x.wins} ${icon('to')} ${y.wins} wins</b>`;
 
 /** What a version did with an order, in two or three words. */
 function inShort(step) {
