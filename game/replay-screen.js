@@ -1,17 +1,17 @@
 // A finished duel, opened again from its seed: step to any order and see why it went that way and what else could have.
 import { RULES, costOf, validRange } from './lowest-valid-bid-wins.js';
 import { playOutChange, winningBid } from './why-an-order-was-won-or-lost.js';
-import { priceRuler, reasonFor } from './price-ruler.js';
+import { priceRuler, reasonFor, widthOf } from './price-ruler.js';
 import { leadChart } from './all-sixty-orders.js';
 import { botById } from './ten-built-in-bots.js';
-import { capacitySum, html, icon, paint, plural, portrait, scoreSum, SIDE, sideName, signed } from './page-parts.js';
+import { html, icon, paint, plural, portrait, SIDE, sideName, signed } from './page-parts.js';
 
 export function openReplay(root, app) {
   let trial = null; // { side, bid } while someone tries another bid
   root.innerHTML = String(html`<section class="replay">
     <div class="headline" data-part="headline"></div>
     <div data-part="ruler"></div>
-    <div class="waybill"><div class="wide" data-part="account"></div><div class="wide" data-part="chart"></div></div>
+    <div class="waybill"><div class="wide" data-part="ledger"></div><div class="wide" data-part="chart"></div></div>
     <div class="controls" data-part="controls"></div>
     <div data-part="import"></div>
   </section>`);
@@ -28,9 +28,9 @@ export function openReplay(root, app) {
     const change = trial ? tryBid(log, at, trial) : whyOf(duel, at)[focus].instead;
     const headline = whatHappened(log, step);
     const answer = trial ? tried(change) : wouldHave(duel, at, focus);
-    paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
+    paint(part('headline'), html`<h1 style="--long:${longOf(headline)}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${longOf(answer)}">${answer}</p>`);
     paint(part('ruler'), priceRuler(log, step, { ghost }));
-    paint(part('account'), account(duel, at, trial));
+    paint(part('ledger'), ledger(duel, at, trial));
     paint(part('chart'), leadChart(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
     paint(part('import'), duel.checks ? importReport(duel) : null);
@@ -55,6 +55,9 @@ export function openReplay(root, app) {
   draw();
   return { draw: () => { trial = null; draw(); }, stop() {}, keys: { ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
+
+/** How long a line is in letters of middling width, for the style that keeps it on one line. */
+const longOf = (line) => Math.ceil(widthOf(line, 100) / 47);
 
 /** What the engine worked out for a step; for a log whose bots are not here, only what the rules alone can say. */
 function whyOf(duel, at) {
@@ -101,15 +104,17 @@ function tried({ step, side, bid, after }) {
   return `With ${bid} ${order}, and the duel ends ${after.total[side]} to ${after.total[1 - side]}`;
 }
 
-/** What the log holds for this order, a line a bot: its bid, and its capacity and score as the sums that changed them. */
-function account(duel, at, trial) {
+/** The log itself, a line an order: the one before, this one and the next, so its sums can be checked from line to line. */
+function ledger(duel, at, trial) {
   const { log } = duel;
-  const step = log.steps[at];
-  return html`<table class="account"><thead><tr><th>Bot</th><th>Seat</th><th>Bid</th><th>Capacity left</th><th>Score</th></tr></thead>
-    <tbody>${[0, 1].map((side) => {
-      const won = step.winner === side;
-      return html`<tr class="${SIDE[side]}${won ? ' won' : ''}"><th scope="row">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th><td>${step.seats.indexOf(side) + 1}</td><td class="bid">${tryBids(duel, at, side, trial?.side === side ? trial : null)}</td><td>${capacitySum(step, side, won)}</td><td>${scoreSum(step, side, won)}</td></tr>`;
-    })}</tbody></table>`;
+  const from = Math.min(Math.max(at - 1, 0), log.steps.length - 3);
+  const pair = (values) => html`<b class="a">${values[0]}</b> : <b class="b">${values[1]}</b>`;
+  const line = (step, index) => html`<tr class="${index === at ? 'now' : ''}" data-step="${index}">
+    <td>${step.playing}</td><td><button data-step="${index}" aria-label="Playing ${step.playing}, order ${step.order}"${index === at ? html` aria-current="step"` : ''}>${step.order}</button></td><td>${step.size}</td><td>${step.ceiling}</td>
+    ${[0, 1].map((side) => html`<td class="bid ${SIDE[side]}${step.winner === side ? ' won' : ''}">${index === at ? tryBids(duel, at, side, trial?.side === side ? trial : null) : step.bids[side] ?? 'pass'}</td>`)}
+    <td class="${SIDE[step.winner] ?? 'nobody'}"><b>${step.winner === null ? 'nobody' : html`<span>${sideName(log, step.winner)}</span> ${signed(step.profit)}`}</b></td><td>${pair(step.capacityAfter)}</td><td>${pair(step.totalAfter)}</td></tr>`;
+  return html`<table class="ledger"><thead><tr><th>Playing</th><th>Order</th><th>Units</th><th>Ceiling</th>${[0, 1].map((side) => html`<th class="${SIDE[side]}">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th>`)}<th>Winner</th><th>Capacity left</th><th>Score</th></tr></thead>
+    <tbody>${log.steps.slice(from, from + 3).map((step, i) => line(step, from + i))}</tbody></table>`;
 }
 
 /** A side's bid on the open order, between the buttons that try one point less or more. */

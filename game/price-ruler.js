@@ -11,14 +11,14 @@ const at = (points) => LEFT + points * POINT;
 const CRATE = 69; // how high a crate's front is drawn, and a block's
 
 // Two sizes of lettering on the same picture: the arena draws it half as wide as the replay, whose flags hang on both sides.
-const SMALL = { flag: 78, gap: 12, type: 62, tick: 44, key: 66, word: 46, sum: 62, both: false };
+const SMALL = { flag: 70, gap: 4, type: 60, tick: 42, key: 62, word: 46, sum: 62, both: false };
 const LARGE = { flag: 50, gap: 11, type: 40, tick: 28, key: 40, word: 29, sum: 50, both: true };
 
 const REASONS = { 'not-above-cost': 'not above cost', 'over-ceiling': 'over the ceiling', 'no-capacity': 'not enough capacity', 'not-whole': 'not a whole number' };
 export const reasonFor = (check) => REASONS[check];
 
 let pen;
-function widthOf(text, size) {
+export function widthOf(text, size) {
   pen ??= document.createElement('canvas').getContext('2d');
   pen.font = `700 ${size}px ${getComputedStyle(document.body).fontFamily}`;
   return pen.measureText(text).width;
@@ -67,7 +67,7 @@ function numbers(cost, ceiling, look, top, crossed) {
   const written = ceiling === cost ? [print(cost, at(cost), named, 'Ceiling')]
     : ceiling < cost ? [print(ceiling, at(ceiling) - lean, 'Ceiling', ''), print(cost, at(cost) + lean, '', `= ${sum} cost`)]
     : [print(cost, at(cost) - lean, named, ''), at(ceiling) - at(cost) < 190 && ceiling < END - 2 ? print(ceiling, at(ceiling) + lean, '', 'Ceiling') : print(ceiling, at(ceiling), 'Ceiling', '')];
-  const ticks = Array.from({ length: END + 1 }, (_, n) => n).filter((n) => n % 3 === 0 && taken.every(([from, to]) => at(n) + 18 < from || at(n) - 18 > to));
+  const ticks = Array.from({ length: END + 1 }, (_, n) => n).filter((n) => n % 3 === 0 && taken.every(([from, to]) => at(n) + look.tick * 0.65 < from || at(n) - look.tick * 0.65 > to));
   return html`${ticks.map((n) => html`<text class="tick" x="${at(n)}" y="${y}" font-size="${look.tick}" text-anchor="middle">${n}</text>`)}${written}`;
 }
 

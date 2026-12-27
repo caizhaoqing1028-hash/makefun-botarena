@@ -124,7 +124,7 @@ test('an exported log opens again with its hash, and an edited one is caught', a
   await shows('.checks h2', 'This log checks out');
   assert.equal(await hash(), 'A22C51FF');
   assert.deepEqual(await all('.checks b'), ['Hash', 'Rules', 'Orders', 'Replay']);
-  assert.deepEqual(await all('.stamp'), ['Re-run: same hash'], 'the imported duel was run again from its seed');
+  assert.deepEqual(await all('.again:not(.broken) span'), ['Re-run from the seed'], 'the imported duel was run again from its seed');
   const log = JSON.parse(readFileSync(file, 'utf8'));
   log.steps[44].bids[0] = 17;
   const edited = join(folder, 'edited.json');
@@ -132,7 +132,12 @@ test('an exported log opens again with its hash, and an edited one is caught', a
   await bring(edited);
   await shows('.checks h2', 'This log does not check out');
   assert.match(await text('.checks .bad'), /The file says A22C51FF, its content gives [0-9A-F]{8}/);
-  assert.deepEqual(await all('.stamp.broken'), ['59 of 60 orders follow the rules'], 'the order changed by hand is the one that breaks them');
+  assert.match(await text('.checks'), /At playing 2, order 15 the .+ does not follow from the bids/, 'the order changed by hand is named');
+  assert.deepEqual(await all('.again.broken'), ['Re-run from the seed A22C51FF'], 'the seed still gives the duel as it was played');
+  await page.click('nav a[href="#/arena"]');
+  await shows('.stamp.broken', '59 of 60 orders follow the rules');
+  await page.click('nav a[href="#/replay"]');
+  await page.until('document.querySelector(".checks") !== null');
   writeFileSync(edited, 'not a log');
   await bring(edited);
   await shows('.notice', 'This is not JSON');

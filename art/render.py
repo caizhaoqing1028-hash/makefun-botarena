@@ -19,7 +19,7 @@ SCALE = 2            # rendered pixels per page pixel; the small carton gets twi
 UNIT = 100           # page pixels per unit
 TILT = math.radians(10)
 
-TRUCK, ROOF = 2.94, 3.74  # a truck from behind: how wide and how high
+TRUCK, ROOF = 2.5, 4.05  # a truck from behind: how wide and how high
 DEEP = 1.0           # how far everything reaches back
 
 
@@ -391,7 +391,7 @@ def mine(_colour=None, _mirror=False):
 def truck(colour, _mirror=False):
     """
     A truck from behind. The page writes its bot's name and score on the smooth upper door, stacks the crates in the open
-    hold, three rows of eight, and puts the seat on the plate.
+    hold, four rows of six, and puts the seat on the plate.
     """
     model = Model(TRUCK, False)
     paint = material(f'paint {colour}', colour, rough=0.42, coat=0.12)
@@ -403,16 +403,17 @@ def truck(colour, _mirror=False):
     amber = material('amber', '#ffb000', rough=0.4, glow=0.9)
     middle = TRUCK / 2
 
-    for x in (0.32, TRUCK - 0.86):                                                              # twin tyres
+    for x in (0.24, TRUCK - 0.78):                                                              # twin tyres
         for start in (x, x + 0.28):
             model.box(start, start + 0.26, 0.0, 0.5, tyre, 0.1, 0.7, bevel=0.07)
     shell = model.box(0.02, TRUCK - 0.02, 0.5, ROOF, paint, 0.0, DEEP, bevel=0.07)
-    hold = model.box(0.12, TRUCK - 0.12, 0.62, 1.74, dark, -0.1, 0.5, bevel=0.03)
-    seam = model.box(0.09, TRUCK - 0.09, 1.81, ROOF - 0.1, dark, -0.1, 0.022, bevel=0.05)
+    hold = model.box(0.12, TRUCK - 0.12, 0.62, 2.18, dark, -0.1, 0.5, bevel=0.03)
+    seam = model.box(0.09, TRUCK - 0.09, 2.25, ROOF - 0.1, dark, -0.1, 0.022, bevel=0.05)
     cut(shell, hold, seam)
-    model.box(0.105, TRUCK - 0.105, 1.825, ROOF - 0.115, paint, 0.0, 0.05, bevel=0.045)         # the upper door
-    model.box(0.1, TRUCK - 0.1, 0.55, 1.8, inside, 0.46, 0.5, bevel=0)
-    model.box(middle - 0.24, middle + 0.24, 1.765, 1.8, pale, -0.05, 0.02, bevel=0.012)         # its handle
+    model.box(0.105, TRUCK - 0.105, 2.265, ROOF - 0.115, paint, 0.0, 0.05, bevel=0.045)         # the upper door
+    model.box(0.1, TRUCK - 0.1, 0.55, 2.24, inside, 0.46, 0.5, bevel=0)
+    model.box(0.1, TRUCK - 0.1, 0.58, 0.63, inside, 0.02, 0.5, bevel=0)                         # the bed the crates stand on
+    model.box(middle - 0.24, middle + 0.24, 2.205, 2.24, pale, -0.05, 0.02, bevel=0.012)         # its handle
     for x in (0.3, middle, TRUCK - 0.3):
         model.box(x - 0.08, x + 0.08, ROOF - 0.075, ROOF - 0.025, amber, -0.025, 0.05, bevel=0.012)
     model.box(0.0, TRUCK, 0.2, 0.52, dark, -0.06, 0.3, bevel=0.04)                              # bumper

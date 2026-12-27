@@ -34,7 +34,7 @@ const FACES = ['sprint', 'marge', 'falke', 'pegel', 'krume', 'mitte', 'nachzug',
 /** A bot's face. One without a picture, such as every bot somebody typed in, is a carton with a face drawn on it. */
 export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${FACES.includes(id) ? id : 'mine'}.webp" alt="">`;
 
-const COLUMNS = 8;
+const COLUMNS = 6;
 const ROWS = RULES.capacity / COLUMNS;
 const CARTON = 24;
 
@@ -48,7 +48,7 @@ export function cargo(before, after) {
     if (index >= RULES.capacity - after) return html`<rect class="place" x="${x + 2}" y="${y + 6}" width="${CARTON - 4}" height="${CARTON - 4}" rx="2"/>`;
     const crate = html`<image href="art/carton.webp" x="${x - 2}" y="${y - 2}" width="28" height="30"/>`;
     const loaded = RULES.capacity - before;
-    return index < loaded ? crate : html`<g class="fresh" style="--n:${index - loaded}">${crate}<rect x="${x + 1.5}" y="${y + 4.5}" width="${CARTON - 3}" height="${CARTON - 3}" rx="2"/></g>`;
+    return index < loaded ? crate : html`<g class="fresh" style="--n:${index - loaded}">${crate}<rect x="${x + 1.5}" y="${y + 2.5}" width="${CARTON - 3}" height="${CARTON - 5}" rx="2"/></g>`;
   }).reverse();
   return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${ROWS * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
 }
