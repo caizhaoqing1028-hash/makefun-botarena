@@ -174,7 +174,7 @@ const pairsOf = (count) => (count * (count - 1)) / 2;
 /** How many orders of the log keep every rule, worked out by code that did not play them. */
 const byTheRules = (log) => {
   const broken = brokenOrders(log);
-  return html`<p class="stamp rules ${broken.length > 0 && 'broken'}" title="${broken.length === 0 ? 'Each order was worked out again from the rules and the log' : `Step ${broken[0].step + 1}: ${broken[0].rule}`}">${icon(broken.length === 0 ? 'tick' : 'cross')}<span>${log.steps.length - broken.length} of ${log.steps.length} orders<br>follow the rules</span></p>`;
+  return html`<p class="field rules ${broken.length > 0 && 'broken'}" title="${broken.length === 0 ? 'Each order was worked out again from the rules and the log' : `Step ${broken[0].step + 1}: ${broken[0].rule}`}"><span>Orders follow the rules ${icon(broken.length === 0 ? 'tick' : 'cross')}</span><b>${log.steps.length - broken.length} of ${log.steps.length}</b></p>`;
 };
 
 /** A duel's label. The duel was played twice from its seed: the replay shows the hash of both runs, the other screens how many of its orders keep the rules, where a long seed leaves room for it. */

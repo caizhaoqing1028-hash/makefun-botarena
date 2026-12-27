@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REFUSED } from './serve.mjs';
 
 const CHROME = process.env.CHROME ?? { win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe', darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }[process.platform] ?? 'google-chrome';
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -12,6 +13,15 @@ export async function openChrome(width, height) {
   const profile = mkdtempSync(join(tmpdir(), 'botarena-'));
   const child = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const { port } = new URL(await socketAddress(child));
+  const forget = async () => {
+    if (child.exitCode === null) await Promise.race([new Promise((resolve) => { child.once('exit', resolve); }), pause(3000)]);
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* Windows may still hold a file; it is in the temp folder */ }
+  };
+  if (REFUSED.includes(Number(port))) {
+    child.kill();
+    await forget();
+    return openChrome(width, height);
+  }
   const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((target) => target.type === 'page');
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve) => { socket.addEventListener('open', resolve, { once: true }); });
@@ -93,10 +103,8 @@ export async function openChrome(width, height) {
     async goto(url, ready = 'document.readyState === "complete"') { await send('Page.navigate', { url }); await until(ready); },
     async shot(options = { format: 'png' }) { return Buffer.from((await send('Page.captureScreenshot', options)).data, 'base64'); },
     async close() {
-      const gone = new Promise((resolve) => { child.once('exit', resolve); });
       await send('Browser.close').catch(() => child.kill());
-      await Promise.race([gone, pause(3000)]);
-      try { rmSync(profile, { recursive: true, force: true }); } catch { /* Windows may still hold a file; it is in the temp folder */ }
+      await forget();
     },
   };
 }

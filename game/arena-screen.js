@@ -153,6 +153,7 @@ const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.
 function truck(app, log, step, side, sealed) {
   const won = !sealed && step.winner === side;
   const left = step.capacityBefore[side];
+  const after = sealed ? left : step.capacityAfter[side];
   const total = step.totalAfter[side] - (sealed && step.winner === side ? step.profit : 0);
   const seat = step.seats.indexOf(side) + 1;
   const choices = app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === log.bots[side].id ? html` selected` : ''}>${bot.label}</option>`);
@@ -160,7 +161,7 @@ function truck(app, log, step, side, sealed) {
     <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
     <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
     <p class="left">${won ? html`<b>${left} − <i>${step.size}</i> = ${step.capacityAfter[side]}</b>` : html`<b>${left}</b> of ${RULES.capacity}`} units left</p>
-    <div class="hold">${cargo(left, sealed ? left : step.capacityAfter[side])}</div>
+    <div class="hold">${cargo(left, after)}${after < RULES.capacity && html`<p class="tally">${RULES.capacity - after} loaded</p>`}</div>
     <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
   </section>`;
 }

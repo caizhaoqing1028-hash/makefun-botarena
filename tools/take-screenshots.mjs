@@ -22,7 +22,7 @@ const SHOTS = [
 async function capture(page) {
   const png = await page.shot();
   if (png.length <= MOST_BYTES) return ['png', png];
-  for (let quality = 96; quality > 80; quality -= 1) {
+  for (let quality = 96; quality > 70; quality -= 1) {
     const jpg = await page.shot({ format: 'jpeg', quality });
     if (jpg.length <= MOST_BYTES) return ['jpg', jpg];
   }

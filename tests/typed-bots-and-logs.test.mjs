@@ -135,7 +135,7 @@ test('an exported log opens again with its hash, and an edited one is caught', a
   assert.match(await text('.checks'), /At round 2, order 15 the .+ does not follow from the bids/, 'the order changed by hand is named');
   assert.deepEqual(await all('.again.broken'), ['Re-run from the seed A22C51FF'], 'the seed still gives the duel as it was played');
   await page.click('nav a[href="#/arena"]');
-  await shows('.stamp.broken', '59 of 60 orders follow the rules');
+  await shows('.rules.broken', 'Orders follow the rules 59 of 60');
   await page.click('nav a[href="#/replay"]');
   await page.until('document.querySelector(".checks") !== null');
   writeFileSync(edited, 'not a log');
