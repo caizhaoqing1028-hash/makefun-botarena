@@ -161,7 +161,7 @@ function truck(app, log, step, side, sealed) {
     <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
     <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
     <p class="left">${won ? html`<b>${left} − <i>${step.size}</i> = ${after}</b>` : html`<b>${left}</b> of ${RULES.capacity}`} units left</p>
-    <div class="hold">${cargo(left, after)}${after < RULES.capacity && html`<p class="tally">${RULES.capacity - after} loaded</p>`}</div>
+    <div class="hold">${cargo(left, after)}${after < RULES.capacity && html`<p class="tally">${RULES.capacity - after} of ${RULES.capacity} loaded</p>`}</div>
     <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
   </section>`;
 }

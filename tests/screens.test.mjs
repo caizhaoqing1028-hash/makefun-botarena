@@ -15,7 +15,7 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   assert.equal(await text('.duel h1'), 'Round 2, order 15 of 30 3 units, ceiling 25');
   assert.equal(await hash(), 'A22C51FF');
   assert.deepEqual(await all('.score, .left, .seat'), ['125 points', '20 of 24 units left', 'Seat 2', '128 points 119 + 9', '8 − 3 = 5 units left', 'Seat 1 wins ties']);
-  assert.deepEqual(await all('.tally'), ['4 loaded', '19 loaded']);
+  assert.deepEqual(await all('.tally'), ['4 of 24 loaded', '19 of 24 loaded']);
   assert.deepEqual(await all('.bid :is(h2, .big)'), ['Taktik v2 bids', '19', 'Marge bids', '18']);
   assert.deepEqual(await all('.bid li'), ['19 > cost 9', '19 ≤ ceiling 25', '3 ≤ 20 units left', 'not the lowest', '18 > cost 9', '18 ≤ ceiling 25', '3 ≤ 8 units left', 'the lowest bid']);
   assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".bid li")].map((term) => term.className)'), ['tick', 'tick', 'tick', 'cross', 'tick', 'tick', 'tick', 'tick']);
@@ -282,12 +282,13 @@ function glanceOf(older, newer) {
   const { id, example } = rivals.map(({ worst }) => worst).filter(({ by }) => by === lowest).sort((p, q) => p.playing - q.playing)[0];
   return { rows: [...rivals.map(({ line }) => line), [botLabel(botById(id)), 'biggest loss', ...example]], sum: [`${add(({ wins }) => wins[0])} ${add(({ wins }) => wins[1])}`, `${total(add(({ sum }) => sum))} points`, `${count.toLocaleString('en')} of 3,600 orders changed`] };
 }
-const glance = () => page.evaluate(`(() => { const words = (list) => [...list].map((one) => one.innerText.replace(/\\s+/g, ' ').trim()); return { rows: [...document.querySelectorAll('.turned tbody tr')].map((row) => words(row.children)), sum: words(document.querySelectorAll('.glance .outcome > :is(b, p:has(strong))')) }; })()`);
+const glance = () => page.evaluate(`(() => { const words = (list) => [...list].map((one) => one.innerText.replace(/\\s+/g, ' ').trim()); return { rows: [...document.querySelectorAll('.turned tbody tr')].map((row) => words(row.children)), sum: words(document.querySelectorAll('.glance .outcome > :not(b + p)')) }; })()`);
 
 test('below the league stands the same comparison: against each rival the wins, the points, the biggest gain and the biggest loss, and what they add up to', async () => {
   await open('leaderboard');
   const want = glanceOf('taktik-1', 'taktik-2');
-  assert.deepEqual(await all('.outcome > *, .turned thead th'), ['Taktik v1 v2', '7 34', 'wins of the same 60 duels 3 opponents × 20 seeds', '+2,886 points', '1,394 of 3,600 orders changed', 'Opponent', 'Wins', 'Score', 'Orders that changed most', 'Taktik v1', 'Taktik v2', 'Points']);
+  assert.deepEqual(await all('.glance h2'), ['Version comparison: Taktik v1 v2']);
+  assert.deepEqual(await all('.outcome > *, .turned thead th'), ['7 34', 'wins of 60 duels the same 3 opponents × 20 seeds', '+2,886 points', '1,394 of 3,600 orders changed', 'Opponent', 'Wins', 'Score', 'Orders that changed most', 'Taktik v1', 'Taktik v2', 'Points']);
   const shown = await glance();
   assert.deepEqual(shown, want);
   assert.deepEqual([shown.rows[0], shown.rows[3], shown.sum], [['Sprint', '4 16', '+1,316', 'Seed 3, order 25', 'no capacity', 'won at 18', '+15'], ['Marge', 'biggest loss', 'Seed 4, order 7', 'won at 19', 'passed', '−10'], ['7 34', '+2,886 points', '1,394 of 3,600 orders changed']]);
@@ -302,7 +303,7 @@ test('the panel follows the versions picked on the comparison screen: turned rou
   await page.fill('[name="x"]', 'taktik-2');
   await page.until('/v2 wins? 34/.test(document.querySelector(".compare h1").textContent) || /34/.test(document.querySelector(".compare h1").textContent)');
   await page.click('nav a[href="#/leaderboard"]');
-  await page.until('document.querySelector(".outcome h2")?.textContent.startsWith("Taktik v2")');
+  await page.until('document.querySelector(".glance h2")?.textContent.startsWith("Version comparison: Taktik v2")');
   const want = glanceOf('taktik-2', 'taktik-1');
   assert.deepEqual(await glance(), want);
   assert.deepEqual([want.rows[3].slice(2), want.sum], [['Seed 3, order 25', 'won at 18', 'no capacity', '−15'], ['34 7', '−2,886 points', '1,394 of 3,600 orders changed']]);
