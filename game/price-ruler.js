@@ -10,8 +10,8 @@ const WIDTH = LEFT + END * POINT + LEFT;
 const at = (points) => LEFT + points * POINT;
 const CRATE = 69; // how high a crate's front is drawn, and a block's
 
-// Two sizes of lettering on the same picture: the arena's, and a larger one for the replay, whose flags hang on both sides.
-const NORMAL = { flag: 48, gap: 8, type: 33, tick: 26, key: 36, word: 25, sum: 46, both: false };
+// Two sizes of lettering on the same picture: the arena draws it half as wide as the replay, whose flags hang on both sides.
+const SMALL = { flag: 78, gap: 12, type: 62, tick: 44, key: 66, word: 46, sum: 62, both: false };
 const LARGE = { flag: 50, gap: 11, type: 40, tick: 28, key: 40, word: 29, sum: 50, both: true };
 
 const REASONS = { 'not-above-cost': 'not above cost', 'over-ceiling': 'over the ceiling', 'no-capacity': 'not enough capacity', 'not-whole': 'not a whole number' };
@@ -27,13 +27,13 @@ function widthOf(text, size) {
 const picture = (name, x, y, width, height, n = 0) => html`<image class="${name}" style="--n:${n}" href="art/${name}.webp" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
 
 /** Draw one order. `sealed` hides the bids; `ghost` is { side, bid, text } for a bid that was not made. */
-export function priceRuler(log, step, { sealed = false, ghost = null, large = false } = {}) {
-  const look = large ? LARGE : NORMAL;
+export function priceRuler(log, step, { sealed = false, ghost = null, small = false } = {}) {
+  const look = small ? SMALL : LARGE;
   const cost = costOf(step.size);
   const top = look.flag + look.gap + CRATE; // the upper front edge of the rule: everything stands on it
   const below = top + 55;
   const height = look.both ? below + look.flag + 2 : top + 53;
-  const flags = sealed ? [] : [0, 1].filter((side) => step.bids[side] !== null).map((side) => bidFlag(log, step, side));
+  const flags = sealed ? [] : [0, 1].filter((side) => step.bids[side] !== null).map((side) => bidFlag(log, step, side, small));
   if (ghost) flags.push({ ...ghost, short: `${ghost.bid}`, state: 'ghost' });
   const rows = look.both ? [0, 1].map((side) => flags.filter((flag) => flag.side === side)) : [flags];
   return html`<svg class="ruler" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-label="${describe(log, step, sealed)}">
@@ -79,11 +79,11 @@ function profitBlocks(step, cost, look, top) {
     <text class="sum" x="${at(cost + step.profit / 2)}" y="${top - CRATE / 2 + look.sum * 0.35}" font-size="${look.sum}" text-anchor="middle">${sum}</text>`;
 }
 
-function bidFlag(log, step, side) {
+function bidFlag(log, step, side, small) {
   const bid = step.bids[side];
   const wins = step.winner === side;
   const reason = reasonFor(step.checks[side]);
-  return { side, bid, state: wins ? 'wins' : 'loses', short: `${bid}`, text: `${sideName(log, side)} ${bid}${wins ? ' wins' : reason ? `: ${reason}` : ''}` };
+  return { side, bid, state: wins ? 'wins' : 'loses', short: `${bid}`, text: small ? `${bid}` : `${sideName(log, side)} ${bid}${wins ? ' wins' : reason ? `: ${reason}` : ''}` };
 }
 
 /**

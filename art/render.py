@@ -19,9 +19,7 @@ SCALE = 2            # rendered pixels per page pixel; the small carton gets twi
 UNIT = 100           # page pixels per unit
 TILT = math.radians(10)
 
-TRUCK = 5.88         # length of a truck
-CAB = 1.2            # length of its cab
-FLOOR_TO_ROOF = 2.44  # tall enough for a bid to be read from across the yard
+TRUCK, ROOF = 2.94, 3.74  # a truck from behind: how wide and how high
 DEEP = 1.0           # how far everything reaches back
 
 
@@ -390,55 +388,38 @@ def mine(_colour=None, _mirror=False):
     return FACE
 
 
-def truck(colour, mirror):
-    model = Model(TRUCK, mirror)
+def truck(colour, _mirror=False):
+    """
+    A truck from behind. The page writes its bot's name and score on the smooth upper door, stacks the crates in the open
+    hold, three rows of eight, and puts the seat on the plate.
+    """
+    model = Model(TRUCK, False)
     paint = material(f'paint {colour}', colour, rough=0.42, coat=0.12)
     dark = material('steel', '#1b2623', rough=0.5)
-    board = material('board', '#ffffff', rough=0.7)
-    inside = material('inside', '#33433e', rough=0.8)
+    inside = material('inside', '#26332f', rough=0.85)
     pale = material('pale', '#dfe5e2', rough=0.35, metal=0.4)
+    tyre = material('tyre', '#171c1c', rough=0.75)
+    red = material('tail', '#e0281f', rough=0.35, glow=0.8)
     amber = material('amber', '#ffb000', rough=0.4, glow=0.9)
-    lamp = material('lamp', '#fff2c0', rough=0.3, glow=1.4)
-    cabin = material('cabin', '#8fb2bd', rough=0.7)
+    middle = TRUCK / 2
 
-    # The cab: a side view with a sloped screen, its window and its wheel arch cut out.
-    body = model.sheet([(0.05, 0.27), (0.03, 0.44), (0.05, 0.70), (0.11, 0.79), (0.30, 1.70), (0.43, 1.83), (1.16, 1.83), (1.16, 0.27)], paint, 0.0, DEEP, bevel=0.05)
-    window = model.sheet([(0.265, 0.79), (0.455, 1.68), (1.03, 1.68), (1.03, 0.79)], dark, -0.1, 0.62, bevel=0.03)
-    arch = model.disc(0.64, 0.2, 0.275, dark, -0.1, 0.5)
-    cut(body, window, arch)
-    model.sheet([(0.22, 0.74), (0.43, 1.73), (1.07, 1.73), (1.07, 0.74)], cabin, 0.6, 0.64, bevel=0)
-    frame = model.sheet([(0.232, 0.755), (0.43, 1.71), (1.065, 1.71), (1.065, 0.755)], dark, -0.012, 0.03, bevel=0.01)
-    pane = model.sheet([(0.28, 0.795), (0.462, 1.67), (1.025, 1.67), (1.025, 0.795)], dark, -0.1, 0.1, bevel=0.02)
-    cut(frame, pane)
-    model.box(0.45, 1.16, 1.825, 1.96, paint, 0.1, DEEP - 0.1, bevel=0.06)                         # wind deflector
-    for x0, x1, z0, z1 in ((1.095, 1.105, 0.46, 1.70),):
-        model.box(x0, x1, z0, z1, dark, -0.012, 0.02, bevel=0.004)  # door edge
-    model.box(0.15, 0.205, 1.02, 1.42, dark, -0.16, -0.09, bevel=0.02)                          # mirror
-    model.box(0.17, 0.30, 1.33, 1.35, dark, -0.13, 0.03, bevel=0.005)
-    model.box(-0.02, 0.36, 0.2, 0.34, dark, -0.03, DEEP + 0.03, bevel=0.035)                           # bumper
-    model.box(0.02, 0.12, 0.5, 0.63, lamp, -0.02, 0.16, bevel=0.025)
-    model.box(0.94, 1.18, 0.2, 0.32, pale, -0.02, 0.3, bevel=0.02)                              # step
-    model.box(1.1, 1.36, 0.3, 0.42, dark, 0.2, 0.8, bevel=0.02)                                 # coupling
-
-    # The box: a painted frame around a white board to write on, over an open bay for the crates.
-    left, right = 1.28, TRUCK
-    shell = model.box(left, right, 0.36, FLOOR_TO_ROOF, paint, 0.0, DEEP, bevel=0.03)
-    bay = model.box(left + 0.06, right - 0.06, 0.45, 0.985, dark, -0.1, 0.62, bevel=0.02)
-    panel = model.box(left + 0.05, right - 0.05, 1.04, FLOOR_TO_ROOF - 0.045, dark, -0.1, 0.018, bevel=0.02)
-    cut(shell, bay, panel)
-    model.box(left + 0.05, right - 0.05, 1.04, FLOOR_TO_ROOF - 0.045, board, 0.012, 0.05, bevel=0)
-    model.box(left + 0.05, right - 0.05, 0.44, 0.995, inside, 0.6, 0.64, bevel=0)
-    model.box(left + 0.05, right - 0.05, 0.43, 0.46, inside, 0.01, 0.62, bevel=0)
-    model.box(left + 0.1, right - 0.02, 0.27, 0.37, dark, 0.1, 0.9, bevel=0.015)                # chassis
-    for x in (1.7, 2.6, 3.5):
-        model.box(x, x + 0.09, 0.375, 0.42, amber, -0.012, 0.03, bevel=0.01)
-    model.box(2.05, 3.75, 0.13, 0.3, pale, 0.02, 0.06, bevel=0.015)                             # side guard
-    model.box(2.05, 3.75, 0.2, 0.225, dark, 0.01, 0.05, bevel=0)
-    model.box(5.70, 5.76, 0.08, 0.34, dark, 0.0, 0.32, bevel=0.01)                              # mud flap
-    model.box(TRUCK - 0.03, TRUCK + 0.02, 0.48, 0.62, material('tail', '#d3201a', rough=0.4, glow=0.6), -0.01, 0.1, bevel=0.015)
-    for x in (0.64, 4.62, 5.12, 5.5):
-        wheel(model, x)
-    return (-0.2, TRUCK + 0.2, -0.2, FLOOR_TO_ROOF + 0.22)
+    for x in (0.32, TRUCK - 0.86):                                                              # twin tyres
+        for start in (x, x + 0.28):
+            model.box(start, start + 0.26, 0.0, 0.5, tyre, 0.1, 0.7, bevel=0.07)
+    shell = model.box(0.02, TRUCK - 0.02, 0.5, ROOF, paint, 0.0, DEEP, bevel=0.07)
+    hold = model.box(0.12, TRUCK - 0.12, 0.62, 1.74, dark, -0.1, 0.5, bevel=0.03)
+    seam = model.box(0.09, TRUCK - 0.09, 1.81, ROOF - 0.1, dark, -0.1, 0.022, bevel=0.05)
+    cut(shell, hold, seam)
+    model.box(0.105, TRUCK - 0.105, 1.825, ROOF - 0.115, paint, 0.0, 0.05, bevel=0.045)         # the upper door
+    model.box(0.1, TRUCK - 0.1, 0.55, 1.8, inside, 0.46, 0.5, bevel=0)
+    model.box(middle - 0.24, middle + 0.24, 1.765, 1.8, pale, -0.05, 0.02, bevel=0.012)         # its handle
+    for x in (0.3, middle, TRUCK - 0.3):
+        model.box(x - 0.08, x + 0.08, ROOF - 0.075, ROOF - 0.025, amber, -0.025, 0.05, bevel=0.012)
+    model.box(0.0, TRUCK, 0.2, 0.52, dark, -0.06, 0.3, bevel=0.04)                              # bumper
+    for x in (0.08, TRUCK - 0.46):
+        model.box(x, x + 0.38, 0.28, 0.45, red, -0.085, 0.0, bevel=0.025)
+    model.box(middle - 0.82, middle + 0.82, 0.2, 0.5, material('plate', '#ffc400', rough=0.5), -0.1, -0.04, bevel=0.025)
+    return (-0.12, TRUCK + 0.12, -0.1, ROOF + 0.26)
 
 
 def carton(_colour=None, _mirror=False):

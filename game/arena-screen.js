@@ -4,9 +4,9 @@ import { viewFromLog } from './bot-interface.js';
 import { oneAtATime } from './typed-bots-run-in-a-sandbox.js';
 import { botById } from './ten-built-in-bots.js';
 import { playComparison, winsOfBoth } from './comparison-screen.js';
-import { priceRuler, reasonFor } from './price-ruler.js';
+import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
-import { capacitySum, cargo, html, icon, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
+import { capacitySum, cargo, html, icon, paint, portrait, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -32,9 +32,7 @@ export function openArena(root, app) {
 
   root.innerHTML = String(html`<section class="arena">
     <p class="the-rules">${THE_RULES.map((rule) => html`<span>${rule}</span>`)}</p>
-    <div class="order-line" data-part="order"></div>
-    <div class="trucks" data-part="trucks"></div>
-    <div data-part="ruler"></div>
+    <div class="yard"><div data-part="truck-0"></div><div class="duel"><div data-part="order"></div><div class="bids" data-part="bids"></div><div data-part="ruler"></div><div data-part="verdict"></div></div><div data-part="truck-1"></div></div>
     <div class="waybill" data-part="strip"></div>
     <div class="behind"><div class="contract" data-part="contract"></div><a class="door" href="#/compare" data-part="door"></a></div>
     <div class="controls" data-part="controls"></div>
@@ -45,9 +43,12 @@ export function openArena(root, app) {
     const { duel, step: at } = app.state;
     const { log } = duel;
     const step = log.steps[at];
-    paint(part('order'), orderLine(log, at, sealed));
-    paint(part('trucks'), [0, 1].map((side) => truck(app, log, step, side, sealed)));
-    paint(part('ruler'), priceRuler(log, step, { sealed }));
+    const [text, winner] = verdict(log, at, sealed);
+    paint(part('order'), html`<h1>Playing ${step.playing} of 2, order ${step.order} of ${RULES.orders}</h1>`);
+    paint(part('bids'), [0, 1].map((side) => bidCard(log, step, side, sealed)));
+    paint(part('ruler'), priceRuler(log, step, { sealed, small: true }));
+    paint(part('verdict'), html`<p class="verdict ${SIDE[winner] ?? ''}" style="--long:${text.length}">${text}</p>`);
+    [0, 1].forEach((side) => paint(part(`truck-${side}`), truck(app, log, step, side, sealed)));
     paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
     paint(part('contract'), contract(log, step, sealed));
     paint(part('controls'), controls(timer !== null, at, log, SPEEDS[speed]));
@@ -122,60 +123,62 @@ export function openArena(root, app) {
   return { draw, ready: compared(), stop() { pause(); line.stop(); }, keys: { ' ': actions.play, ArrowLeft: actions.back, ArrowRight: actions.next, Home: actions.first, End: actions.last } };
 }
 
-/** Which order this is, what it needs and pays, and how it went; at the very end, who won the duel. */
-function orderLine(log, at, sealed) {
+/** How the order went, and which side that names; at the very end, who won the duel. */
+function verdict(log, at, sealed) {
   const step = log.steps[at];
-  const over = at === log.steps.length - 1;
-  const [text, side] = sealed ? ['Both bids are sealed', null] : over ? [result(log), log.winner] : [verdict(log, step), step.winner];
-  return html`<h1>Playing ${step.playing} of 2, order ${step.order} of ${RULES.orders}</h1><p>${plural(step.size, 'unit')}, pays up to ${step.ceiling}</p><p class="verdict ${SIDE[side] ?? ''}">${text}</p>`;
-}
-
-function verdict(log, step) {
-  if (step.winner === null) return validRange(step) === null ? 'No bid can be valid: it goes to nobody' : 'No valid bid: it goes to nobody';
+  if (sealed) return ['Both bids are sealed', null];
+  if (at === log.steps.length - 1) return [result(log), log.winner];
+  if (step.winner === null) return [validRange(step) === null ? 'No bid can be valid: nobody gets it' : 'No valid bid: nobody gets it', null];
   const name = sideName(log, step.winner);
-  if (step.decidedBy === 'tie') return `Equal bids: ${name} wins from seat ${RULES.tieGoesToSeat}`;
-  return `${name} wins: ${step.decidedBy === 'only-valid' ? 'the only valid bid' : `${step.bids[step.winner]} is lower than ${step.bids[1 - step.winner]}`}`;
+  if (step.decidedBy === 'tie') return [`Equal bids go to seat ${RULES.tieGoesToSeat}: ${name} wins`, step.winner];
+  return [`${name} wins with ${step.bids[step.winner]}, the ${step.decidedBy === 'only-valid' ? 'only' : 'lowest'} valid bid`, step.winner];
 }
 
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
-/** A bot drives a truck: its name, bid and score on the side, its capacity in the hold, its seat on the door. */
+/** A bot's truck from behind: its name and score on the door, its capacity in the hold, its seat on the plate. */
 function truck(app, log, step, side, sealed) {
   const won = !sealed && step.winner === side;
   const left = step.capacityBefore[side];
-  const after = sealed ? left : step.capacityAfter[side];
   const total = step.totalAfter[side] - (sealed && step.winner === side ? step.profit : 0);
+  const seat = step.seats.indexOf(side) + 1;
   const choices = app.botChoices().map((bot) => html`<option value="${bot.id}"${bot.id === log.bots[side].id ? html` selected` : ''}>${bot.label}</option>`);
-  return html`<div class="truck ${SIDE[side]}${won ? ' won' : ''}">
-    <img src="art/truck-${SIDE[side]}.webp" alt=""><span class="window">${portrait(log.bots[side])}</span>
-    <p class="seat">Seat <b>${step.seats.indexOf(side) + 1}</b></p>
-    <div class="board">
-      <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label> ${sealed ? 'has bid' : step.bids[side] === null ? 'passes' : 'bids'}</p>
-      <p class="score"><span>Score${won && ` ${total - step.profit} + ${step.profit} =`}</span><b>${total}</b></p>
-      <p class="answer">${answer(step, side, sealed)}</p>
-      <p class="terms">${!sealed && terms(step, side).map(([met, words]) => html`<span class="${met ? 'tick' : 'cross'}">${icon(met ? 'tick' : 'cross')} ${words}</span>`)}</p>
-    </div>
-    <div class="hold">${cargo(left, after, side === 1)}<p class="figure"><span>Capacity left of ${RULES.capacity}</span><b>${capacitySum(step, side, won)}</b></p></div>
-  </div>`;
+  return html`<section class="truck ${SIDE[side]}">
+    <p class="driver">${portrait(log.bots[side])}<label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
+    <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
+    <p class="left"><b>${capacitySum(step, side, won)}</b> of ${RULES.capacity} units left</p>
+    <div class="hold">${cargo(left, sealed ? left : step.capacityAfter[side])}</div>
+    <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
+  </section>`;
 }
 
-/** A bid as the sum it has to pass: cost < bid ≤ ceiling. */
-function answer(step, side, sealed) {
-  const [cost, bid] = [costOf(step.size), step.bids[side]];
-  if (sealed) return envelope();
-  if (bid === null) return html`<b class="pass">no bid</b>`;
-  return html`${cost} ${bid > cost ? '<' : '≥'} <b>${bid}</b> ${bid <= step.ceiling ? '≤' : '>'} ${step.ceiling}`;
+/** One side's bid, sealed or open, beside the four things it has to meet, each with its numbers. */
+function bidCard(log, step, side, sealed) {
+  const bid = step.bids[side];
+  return html`<section class="bid ${SIDE[side]}${!sealed && step.winner === side ? ' won' : ''}"><h2>${sideName(log, side)} ${sealed ? 'has bid' : bid === null ? 'passes' : 'bids'}</h2>
+    <p class="${bid === null && !sealed ? 'none' : 'big'}">${sealed ? envelope() : bid ?? '–'}</p>
+    <ul>${terms(step, side, sealed).map(([met, words]) => html`<li class="${MET[met]}">${icon(MET[met])} ${words}</li>`)}</ul></section>`;
 }
 
-/** What the bid met and what it did not, in a line: is it valid, and is it the lowest? Each is [met, words]. */
-function terms(step, side) {
-  const [units, check, won] = [`${plural(step.size, 'unit')} fit${step.size === 1 ? 's' : ''}`, step.checks[side], step.winner === side];
-  if (step.size > step.capacityBefore[side]) return [[false, `No room for ${plural(step.size, 'unit')}`]];
-  if (check === 'pass') return [[true, units]];
-  if (check !== 'valid') return [[false, `Not valid: ${reasonFor(check)}`]];
-  const least = { 'only-valid': 'Only valid bid', tie: `Equal bids: seat ${RULES.tieGoesToSeat} wins`, lowest: won ? 'Lowest valid bid' : `${plural(step.bids[side] - step.bids[1 - side], 'point')} too high` }[step.decidedBy];
-  return [[true, `Valid, ${units}`], [won, least]];
+const MET = { true: 'tick', false: 'cross', null: 'open' };
+
+/** The four things a bid must meet to win the order: [met, words]. Null is a question the bid has not come to. */
+function terms(step, side, sealed) {
+  const [cost, left, bid] = [costOf(step.size), step.capacityBefore[side], sealed ? null : step.bids[side]];
+  const room = [sealed ? null : step.size <= left, `${step.size} ${step.size <= left ? '≤' : '>'} ${left} units left`];
+  if (bid === null) return [[null, `above cost ${cost}`], [null, `up to ceiling ${step.ceiling}`], room, [null, sealed ? 'lowest bid' : 'no bid']];
+  const above = step.checks[side] === 'not-whole' ? [false, 'not a whole number'] : [bid > cost, `${bid} ${bid > cost ? '>' : '≤'} cost ${cost}`];
+  return [above, [bid <= step.ceiling, `${bid} ${bid <= step.ceiling ? '≤' : '>'} ceiling ${step.ceiling}`], room, lowest(step, side)];
+}
+
+/** The last of the four: how this bid stands against the other one. */
+function lowest(step, side) {
+  const won = step.winner === side;
+  if (step.checks[side] !== 'valid') return [null, 'not a valid bid'];
+  if (step.decidedBy === 'only-valid') return [true, 'only valid bid'];
+  if (step.decidedBy === 'tie') return [won, `equal, seat ${step.seats.indexOf(side) + 1}`];
+  return [won, won ? 'the lowest bid' : 'not the lowest'];
 }
 
 /** The bot interface at work: the call each bot was sent, which is all it sees, and what it returned. */

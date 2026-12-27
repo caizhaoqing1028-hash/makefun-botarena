@@ -34,24 +34,23 @@ const FACES = ['sprint', 'marge', 'falke', 'pegel', 'krume', 'mitte', 'nachzug',
 /** A bot's face. One without a picture, such as every bot somebody typed in, is a carton with a face drawn on it. */
 export const portrait = ({ id }) => html`<img class="portrait" src="art/bot-${FACES.includes(id) ? id : 'mine'}.webp" alt="">`;
 
-const COLUMNS = RULES.capacity / 2;
+const COLUMNS = 8;
+const ROWS = RULES.capacity / COLUMNS;
 const CARTON = 24;
 
 /**
- * What a bot's truck carries: 24 places, two high. `before` and `after` are capacity left, so the empty places always
- * count up to the number beside them; the crates this order just added are ringed. Loading starts behind the cab.
+ * What a bot's truck carries: 24 places, filled from the floor up. `before` and `after` are capacity left, so the empty
+ * places always count up to the number beside them; the crates this order just added are ringed.
  */
-export function cargo(before, after, cabOnRight) {
+export function cargo(before, after) {
   const places = Array.from({ length: RULES.capacity }, (_, index) => {
-    const column = Math.floor(index / 2);
-    const x = (cabOnRight ? COLUMNS - 1 - column : column) * CARTON;
-    const y = index % 2 === 0 ? CARTON : 0;
+    const [x, y] = [(index % COLUMNS) * CARTON, (ROWS - 1 - Math.floor(index / COLUMNS)) * CARTON];
     if (index >= RULES.capacity - after) return html`<rect class="place" x="${x + 2}" y="${y + 6}" width="${CARTON - 4}" height="${CARTON - 4}" rx="2"/>`;
     const crate = html`<image href="art/carton.webp" x="${x - 2}" y="${y - 2}" width="28" height="30"/>`;
     const loaded = RULES.capacity - before;
     return index < loaded ? crate : html`<g class="fresh" style="--n:${index - loaded}">${crate}<rect x="${x + 1.5}" y="${y + 4.5}" width="${CARTON - 3}" height="${CARTON - 3}" rx="2"/></g>`;
-  });
-  return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${2 * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
+  }).reverse();
+  return html`<svg class="cargo" viewBox="0 0 ${COLUMNS * CARTON} ${ROWS * CARTON + 4}" role="img" aria-label="${after} of ${RULES.capacity} capacity units left">${places}</svg>`;
 }
 
 const ICONS = {

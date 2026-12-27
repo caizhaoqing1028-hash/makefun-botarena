@@ -103,40 +103,37 @@ function rivalCard(app, { duels, versions: [older, newer] }, slot, chosen) {
 /** The comparison in a box: how many of the same duels either version won. */
 export const winsOfBoth = ({ duels, versions: [older, newer], x, y }) => html`<span title="The same ${plural(duels.length, 'duel')} for both">Compare ${shortName(older, newer)}, ${shortName(newer, older)}</span> <b>${x.wins} ${icon('to')} ${y.wins} wins</b>`;
 
-/** What kept a version from an order it did not win. */
-const missedBy = (step) => (step.size > step.capacityBefore[0] ? 'no capacity left' : step.bids[0] === null ? 'passes' : step.checks[0] === 'valid' ? 'outbid' : 'not valid');
-
-/** The comparison in one panel: the duels both versions won, against whom, and one of the duels with every order that changed in it. */
-export function changesAtAGlance({ duels, versions: [older, newer], changed, x, y }, { duel: chosen }) {
-  const each = duels.length / 3;
-  const won = (own, version) => own.filter((duel) => duel[version].winner === 0).length;
-  const row = (name, own) => html`<th scope="row">${name}</th><td>${won(own, 'x')} ${icon('to')} ${won(own, 'y')}</td><td>${addedUp(own.reduce((sum, { difference }) => sum + difference, 0))}</td>`;
-  return html`<div class="outcome"><h2>${botLabel(older)} ${icon('to')} ${shortName(newer, older)}</h2><p>of the same ${plural(duels.length, 'duel')}</p><b>${x.wins} ${icon('to')} ${y.wins} <small>wins</small></b></div>
-    <table class="turned"><thead><tr><th>Opponent</th><th>Duels won</th><th>Score gained</th></tr></thead><tbody>${[0, 1, 2].map((slot) => duels.slice(slot * each, (slot + 1) * each)).map((own) => html`<tr>${row(html`${portrait(own[0].rival)}<span>${botLabel(own[0].rival)}</span>`, own)}</tr>`)}</tbody>
-      <tfoot><tr>${row(html`<a href="#/compare">${grouped(changed.length)} orders changed</a>`, duels)}</tr></tfoot></table>
-    ${duels[chosen].changes.length > 0 && oneDuel(duels[chosen], [older, newer], chosen)}`;
+/** What a version did with an order, in two or three words. */
+function inShort(step) {
+  const [bid] = step.bids;
+  if (step.winner === 0) return `won at ${bid}`;
+  if (step.size > step.capacityBefore[0]) return 'no capacity';
+  if (bid === null) return 'passed';
+  if (step.checks[0] !== 'valid') return `${bid} not valid`;
+  return `${step.decidedBy === 'tie' ? 'tied' : 'lost'} at ${bid}`;
 }
 
-/** One duel of the comparison: under each order that changed, the points it brought either version, or what kept it from them. */
-function oneDuel({ x, y, changes, rival, seed }, [older, newer], index) {
-  const inPlaying = (playing) => changes.filter(({ before }) => before.playing === playing);
-  const [first, second] = [inPlaying(1), inPlaying(2)];
-  const same = first.length === second.length && first.every((change, i) => change.before.order === second[i].before.order && change.difference === second[i].difference);
-  const list = first.length < second.length ? second : first;
-  const most = [...list].sort((p, q) => Math.abs(q.difference) - Math.abs(p.difference)).slice(0, 8);
-  const shown = list.filter((change) => most.includes(change));
-  const line = (version, when) => {
-    const cells = [];
-    for (const { step, [when]: result } of shown) {
-      const words = result.winner !== 0 && missedBy(result);
-      if (words && cells.at(-1)?.words === words) cells.at(-1).wide += 1;
-      else cells.push({ words, wide: 1, step, result });
-    }
-    return html`<tr class="${when}"><th scope="row">${botLabel(version)}</th>${cells.map(({ words, wide, step, result }) => html`<td colspan="${wide}" data-open="${version.id}" data-duel="${index}" data-at="${step}">${words || html`<b>+${result.profit}</b>`}</td>`)}</tr>`;
-  };
-  return html`<div><h2>${botLabel(rival)}, seed ${seed}: ${turnedInto(x, y)}</h2><p>${newIn(older, newer)}</p></div>
-    <table class="turned orders"><thead><tr><th>Order</th>${shown.map(({ before, cause }) => html`<th class="${cause}">${before.order}</th>`)}</tr></thead><tbody>${line(older, 'before')}${line(newer, 'after')}</tbody></table>
-    <p>${same ? 'Alike in both playings' : `Playing ${shown[0].before.playing} shown`}: ${x.total[0]} − <b class="older">${sumOf(changes, 'before')}</b> + <b class="newer">${sumOf(changes, 'after')}</b> = ${y.total[0]} points</p>`;
+/** The order of these duels on which the new version gained the most points, and the one on which it lost the most. */
+function biggestChange(duels, way) {
+  return duels.flatMap((duel) => duel.changes.map((change) => ({ ...change, duel }))).filter(({ difference }) => difference * way > 0).sort((p, q) => (q.difference - p.difference) * way || p.before.playing - q.before.playing)[0];
+}
+
+/** The comparison in one panel: how many of the same duels either version won, against whom, and the orders that changed the most. */
+export function changesAtAGlance({ duels, versions: [older, newer], changed, x, y }) {
+  const each = duels.length / 3;
+  const won = (own, version) => own.filter((duel) => duel[version].winner === 0).length;
+  const result = (own) => html`<td>${won(own, 'x')} ${icon('to')} ${won(own, 'y')}</td><td>${addedUp(own.reduce((sum, { difference }) => sum + difference, 0))}</td>`;
+  const did = (step, version) => html`<td class="${step.winner === 0 ? version : ''}">${inShort(step)}</td>`;
+  const change = ({ before, after, step, difference, duel }) => html`<td class="where" data-open="${newer.id}" data-duel="${duels.indexOf(duel)}" data-at="${step}" title="Seed ${duel.seed}, ${orderName(before).toLowerCase()}: ${resultOf(before)} became ${resultOf(after)}. Open the replay"><button>Seed ${duel.seed}, order ${before.order}</button></td>${did(before, 'older')}${did(after, 'newer')}<td class="${tone(difference)}">${signed(difference)}</td>`;
+  const rival = ({ rival: bot }) => html`<th scope="row">${portrait(bot)}<span>${botLabel(bot)}</span></th>`;
+  const worst = biggestChange(duels, -1);
+  return html`<div class="outcome"><h2>${botLabel(older)} ${icon('to')} ${shortName(newer, older)}</h2><b>${x.wins} ${icon('to')} ${y.wins}</b><p>wins of the same ${plural(duels.length, 'duel')}</p></div>
+    <div class="wide"><table class="turned"><thead><tr><th>Opponent</th><th>Wins</th><th>Score</th><th>Biggest gain</th><th><span>${botLabel(older)}</span></th><th><span>${botLabel(newer)}</span></th><th></th></tr></thead>
+      <tbody>${[0, 1, 2].map((slot) => duels.slice(slot * each, (slot + 1) * each)).map((own) => {
+        const best = biggestChange(own, 1);
+        return html`<tr>${rival(own[0])}${result(own)}${best ? change(best) : html`<td colspan="4">none gained</td>`}</tr>`;
+      })}${worst && html`<tr>${rival(worst.duel)}<td colspan="2">biggest loss</td>${change(worst)}</tr>`}</tbody>
+      <tfoot><tr><th scope="row">All ${duels.length}</th>${result(duels)}<td colspan="4"><a href="#/compare">${grouped(changed.length)} of ${grouped(duels.length * duels[0].x.steps.length)} orders changed</a></td></tr></tfoot></table></div>`;
 }
 
 const addedUp = (points) => (points < 0 ? `−${grouped(-points)}` : `+${grouped(points)}`);

@@ -13,7 +13,6 @@ export function openReplay(root, app) {
     <div data-part="ruler"></div>
     <div class="waybill"><div class="wide" data-part="account"></div><div class="wide" data-part="chart"></div></div>
     <div class="controls" data-part="controls"></div>
-    <div class="waybill reasons" data-part="reasons"></div>
     <div data-part="import"></div>
   </section>`);
   const part = (name) => root.querySelector(`[data-part="${name}"]`);
@@ -30,9 +29,8 @@ export function openReplay(root, app) {
     const headline = whatHappened(log, step);
     const answer = trial ? tried(change) : wouldHave(duel, at, focus);
     paint(part('headline'), html`<h1 style="--long:${headline.length}">${headline}</h1><p class="${validRange(step) ? SIDE[focus] : ''}" style="--long:${answer.length}">${answer}</p>`);
-    paint(part('ruler'), priceRuler(log, step, { ghost, large: true }));
+    paint(part('ruler'), priceRuler(log, step, { ghost }));
     paint(part('account'), account(duel, at, trial));
-    paint(part('reasons'), [0, 1].map((side) => reason(duel, at, side)));
     paint(part('chart'), leadChart(log, at, { marked: duel.turningPoint?.step, other: change }));
     paint(part('controls'), controls(at, duel));
     paint(part('import'), duel.checks ? importReport(duel) : null);
@@ -107,7 +105,7 @@ function tried({ step, side, bid, after }) {
 function account(duel, at, trial) {
   const { log } = duel;
   const step = log.steps[at];
-  return html`<table class="account"><thead><tr><th>Step ${at + 1} of ${log.steps.length}</th><th>Seat</th><th>Bid</th><th>Capacity left</th><th>Score</th></tr></thead>
+  return html`<table class="account"><thead><tr><th>Bot</th><th>Seat</th><th>Bid</th><th>Capacity left</th><th>Score</th></tr></thead>
     <tbody>${[0, 1].map((side) => {
       const won = step.winner === side;
       return html`<tr class="${SIDE[side]}${won ? ' won' : ''}"><th scope="row">${portrait(log.bots[side])}<span>${sideName(log, side)}</span></th><td>${step.seats.indexOf(side) + 1}</td><td class="bid">${tryBids(duel, at, side, trial?.side === side ? trial : null)}</td><td>${capacitySum(step, side, won)}</td><td>${scoreSum(step, side, won)}</td></tr>`;
@@ -124,30 +122,6 @@ function tryBids(duel, at, side, trial) {
   const from = bid ?? whyOf(duel, at)[side].needed.bid ?? range.lowest;
   const button = (to, sign, name, off) => html`<button data-action="try" data-side="${side}" data-bid="${to}"${off ? html` disabled` : ''} title="Try ${to} instead" aria-label="${name}">${sign}</button>`;
   return html`${button(from - 1, '−', 'One point less', from <= range.lowest)}<b${trial ? html` class="tried"` : ''}>${bid ?? 'pass'}</b>${button(from + 1, '+', 'One point more', from >= range.highest)}`;
-}
-
-/** One side's reason, in a line. */
-function reason(duel, at, side) {
-  const { log } = duel;
-  const { won, needed, instead } = whyOf(duel, at)[side];
-  const why = won ? gained(log.steps[at], side, needed) : missed(log.steps[at], side, needed, instead);
-  return html`<p class="reason ${SIDE[side]}" style="--long:${sideName(log, side).length + why.length}"><b>${sideName(log, side)}</b> ${why}</p>`;
-}
-
-function gained(step, side, needed) {
-  const spare = needed.bid - step.bids[side];
-  const how = { tie: `Its seat ${RULES.tieGoesToSeat} wins equal bids.`, 'only-valid': 'The only valid bid.', lowest: 'The lowest valid bid.' }[step.decidedBy];
-  return `${how} ${spare > 0 ? `${needed.bid} would have won too.` : 'One more would have lost it.'}`;
-}
-
-function missed(step, side, needed, instead) {
-  const cost = costOf(step.size);
-  if (needed.blocked) return { 'no-capacity': `The order needs ${plural(step.size, 'unit')}.`, 'no-room': `No bid fits: the cost is ${cost}, the ceiling ${step.ceiling}.`, 'too-low': `Winning took ${cost} or less, and a bid must be above the cost of ${cost}.` }[needed.blocked];
-  if (instead === null) return `${needed.bid} would have won it.`;
-  const seat = step.seats.indexOf(side) + 1;
-  const rivalValid = step.checks[1 - side] === 'valid';
-  const because = !rivalValid ? '' : seat === RULES.tieGoesToSeat ? `Seat ${seat} wins equal bids: ` : `Seat ${seat} has to bid lower: `;
-  return `${because}${needed.bid} would earn ${signed(instead.profit)} and leave ${plural(instead.capacityAfter, 'unit')}.`;
 }
 
 function controls(at, { log, turningPoint }) {
