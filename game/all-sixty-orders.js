@@ -64,6 +64,6 @@ export function leadChart(log, current, { marked = null, other = null } = {}) {
     <p class="axis">${[0, 1].map((side) => html`<b class="${SIDE[side]}"><span>${sideName(log, side)}</span> ahead</b>`)}</p>
     <div class="band">${PLAYINGS.map((playing) => orderButtons(log, playing, current, { marked, inside: numbered }))}</div>
     <p class="halves">${PLAYINGS.map((playing) => html`<span title="${sideName(log, playing - 1)} in seat 1">Round ${playing}</span>`)}</p>
-    <div class="ends">${ends.map(({ name, total, side }) => html`<p class="${side ?? 'played'}">${name} <span>${pair(total)}</span></p>`)}</div>
+    <div class="ends"><h2>Final score</h2>${ends.map(({ name, total, side }) => html`<p class="${side ?? 'played'}">${name} <span>${pair(total)}</span></p>`)}</div>
   </div>`;
 }

@@ -40,7 +40,7 @@ export function priceRuler(log, step, { sealed = false, ghost = null, small = fa
     ${picture('rule', -10, top - 22.8, 1220, 84)}
     <rect class="over" x="${at(step.ceiling)}" y="${top}" width="${WIDTH - at(step.ceiling)}" height="49"/>
     ${numbers(cost, step.ceiling, look, top, look.both ? flags.filter((flag) => flag.side === 1).map((flag) => flag.bid) : [])}
-    ${Array.from({ length: step.size }, (_, unit) => html`${picture('crate', at(unit * 3) - 3, top - 87, 126, 90)}`)}
+    ${Array.from({ length: step.size }, (_, unit) => html`${picture('crate', at(unit * 3) - 3, top - 87, 126, 90)}<text class="price" x="${at(unit * 3 + 1.5)}" y="${top - 20}" font-size="40" text-anchor="middle">${RULES.costPerUnit}</text>`)}
     ${!sealed && step.winner !== null && profitBlocks(step, cost, look, top)}
     ${picture('post', at(step.ceiling) - 15, top - 87, 30, 90)}
     ${rows.map((row, side) => hang(row, look).map((flag) => drawFlag(flag, look, side === 1 ? { cloth: below, from: top - CRATE - 14, to: below + look.flag } : { cloth: 2, from: 2, to: top })))}
