@@ -11,7 +11,7 @@ const at = (points) => LEFT + points * POINT;
 const CRATE = 69; // how high a crate's front is drawn, and a block's
 
 // Two sizes of lettering on the same picture: the arena draws it half as wide as the replay, whose flags hang on both sides.
-const SMALL = { flag: 70, gap: 4, type: 60, tick: 42, key: 62, word: 46, sum: 62, both: false };
+const SMALL = { flag: 70, gap: 4, type: 60, tick: 42, key: 62, word: 46, sum: 62, both: false, calm: true };
 const LARGE = { flag: 50, gap: 11, type: 40, tick: 28, key: 40, word: 29, sum: 50, both: true };
 
 const REASONS = { 'not-above-cost': 'not above cost', 'over-ceiling': 'over the ceiling', 'no-capacity': 'not enough capacity', 'not-whole': 'not a whole number' };
@@ -40,7 +40,7 @@ export function priceRuler(log, step, { sealed = false, ghost = null, small = fa
     ${picture('rule', -10, top - 22.8, 1220, 84)}
     <rect class="over" x="${at(step.ceiling)}" y="${top}" width="${WIDTH - at(step.ceiling)}" height="49"/>
     ${numbers(cost, step.ceiling, look, top, look.both ? flags.filter((flag) => flag.side === 1).map((flag) => flag.bid) : [])}
-    ${Array.from({ length: step.size }, (_, unit) => html`${picture('crate', at(unit * 3) - 3, top - 87, 126, 90)}<text class="price" x="${at(unit * 3 + 1.5)}" y="${top - 20}" font-size="40" text-anchor="middle">${RULES.costPerUnit}</text>`)}
+    ${Array.from({ length: step.size }, (_, unit) => html`${picture('crate', at(unit * 3) - 3, top - 87, 126, 90)}${!look.calm && html`<text class="price" x="${at(unit * 3 + 1.5)}" y="${top - 20}" font-size="40" text-anchor="middle">${RULES.costPerUnit}</text>`}`)}
     ${!sealed && step.winner !== null && profitBlocks(step, cost, look, top)}
     ${picture('post', at(step.ceiling) - 15, top - 87, 30, 90)}
     ${rows.map((row, side) => hang(row, look).map((flag) => drawFlag(flag, look, side === 1 ? { cloth: below, from: top - CRATE - 14, to: below + look.flag } : { cloth: 2, from: 2, to: top })))}
@@ -75,7 +75,7 @@ function numbers(cost, ceiling, look, top, crossed) {
 function profitBlocks(step, cost, look, top) {
   const long = `${step.bids[step.winner]} − ${cost} = ${step.profit}`;
   const sum = widthOf(long, look.sum) + 24 < step.profit * POINT ? long : `+${step.profit}`;
-  return html`${Array.from({ length: step.profit }, (_, n) => picture('block', at(cost + n) - 2, top - 87, 44, 90, n))}
+  return html`${Array.from({ length: step.profit }, (_, n) => picture('block', at(cost + n) - 2, top - 87, 44, 90, n))}${look.calm && html`<rect class="block calm" x="${at(cost)}" y="${top - CRATE}" width="${step.profit * POINT}" height="${CRATE}"/>`}
     <text class="sum" x="${at(cost + step.profit / 2)}" y="${top - CRATE / 2 + look.sum * 0.35}" font-size="${look.sum}" text-anchor="middle">${sum}</text>`;
 }
 

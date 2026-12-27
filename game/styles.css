@@ -95,7 +95,8 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .score b { font-size: 6rem; line-height: 0.92; }
 .left { top: 11.05rem; font-size: 1.22rem; line-height: 1.8rem; white-space: nowrap; }
 .left b { font-size: 1.75rem; }
-.left i { padding: 0 0.3rem; border: 0.16rem solid var(--label); border-radius: 0.3rem; font-style: normal; } /* ringed like the crates it loaded, below */
+.left .icon { stroke: #fff; }
+.score i { display: inline-block; margin-top: 0.25rem; padding: 0 0.5rem; border-radius: 0.3rem; background: var(--label); color: var(--ink); font-size: 1.9rem; font-style: normal; font-weight: 700; line-height: 1.95rem; } /* yellow like the ring of the crates it loaded, below */
 .truck .hold { left: 1.7rem; right: 1.7rem; top: 13.55rem; }
 .cargo { display: block; width: 100%; }
 .tally { position: absolute; left: 0.45rem; bottom: 0.5rem; padding: 0 0.5rem; border-radius: 0.2rem; background: var(--paper); color: var(--ink); font-size: 1.3rem; font-weight: 700; line-height: 1.65rem; white-space: nowrap; } /* the shipping label: these places are taken */
@@ -143,6 +144,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .ruler text { font-weight: 700; }
 .ruler .tick { font-weight: 400; }
 .ruler .price { fill: #5c380b; }
+.ruler .calm { fill: #1f7f43; }
 .ruler .over { fill: #16211e; opacity: 0.22; }
 .ruler .sum { fill: #fff; paint-order: stroke; stroke: #1f7f43; stroke-width: 9px; stroke-linejoin: round; }
 .flag .pole { fill: var(--side); }
@@ -292,7 +294,7 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
 .league .turned tbody .older { background: #a9bdf1; }
 .league .turned tbody .newer { background: var(--a); color: #fff; }
 .turned tbody th span { margin-block: -0.2rem; }
-.turned .portrait { width: 2.2rem; margin: -0.5rem 0.5rem -0.5rem 0; vertical-align: -0.55rem; }
+.turned .portrait { width: 2.1rem; margin: -0.6rem 0.5rem -0.3rem 0; vertical-align: -0.28rem; }
 .turned button { min-height: 0; padding: 0; border: 0; background: none; font-weight: inherit; }
 .turned [data-open] { cursor: pointer; }
 .turned [data-open]:hover { outline: 0.14rem solid var(--ink); }
