@@ -71,9 +71,8 @@ test('every number and every crate on the arena is the engine\'s, order by order
       });
       assert.deepEqual(shown[i].trucks, expected, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual([shown[i].crates, shown[i].blocks], [step.size, step.profit]);
-      const [head, ranges, ...calls] = shown[i].calls;
-      assert.deepEqual(ranges, ['range', '1–5', '8–28', '0–24', '0–29', 'null is a pass']);
-      assert.equal(head.join(' '), `Botbid({ size, ceiling, capacity, ordersLeft }${a === 'zufall' ? ', random' : ''}): number | null`);
+      const [head, ...calls] = shown[i].calls;
+      assert.equal(head.join(' '), `Botbid({ size 1–5, ceiling 8–28, capacity 0–24, ordersLeft 0–29 }${a === 'zufall' ? ', random' : ''}): number | null`);
       assert.deepEqual(calls.map(([, ...values]) => values), [0, 1].map((side) => [step.size, step.ceiling, step.capacityBefore[side], 30 - step.order, `returned ${step.bids[side]}`].map(String)), 'the interface shows what the engine gave each bot and what it got back');
     });
   }
@@ -201,7 +200,7 @@ test('the leaderboard has wins, draws, losses, points and averages, they add up,
   assert.deepEqual(await all('.league > .over > *, .league > [data-part="sum"]'), ['Round robin: Taktik v2 leads', 'Duels won of 100 against each bot', 'Win 3 points, draw 1: 687 × 3 + 2 = 2063. Only Falke beats Taktik v2.']);
   await open(`arena?${SHOWN}`);
   await page.until('document.querySelector(".board .place").textContent !== ""');
-  assert.deepEqual(await all('.board .place, .door'), ['League: 1st of 10', 'League: 2nd of 10', 'Compare Taktik v1 wins 7 Taktik v2 wins 34 of the same 60 duels'], 'the trucks on the arena say where their bots stand, and the box what the newer version won');
+  assert.deepEqual(await all('.board .place'), ['League: 1st of 10', 'League: 2nd of 10'], 'the trucks on the arena say where their bots stand');
   await page.click('.board .place');
   await page.until('document.querySelector(".places") !== null');
   await page.fill('[name="count"]', '3');
@@ -319,7 +318,7 @@ test('the longest name a typed bot can have stays inside its panels, in a wide w
     for (const pair of [`a=${encodeURIComponent(id)}&b=zufall`, `a=zufall&b=${encodeURIComponent(id)}`]) {
       await open(`arena?seed=943&${pair}&step=1`);
       assert.ok((await all('.contract tbody th')).includes('WWWWMMMMWWWWMMMM v12'));
-      const over = await page.evaluate('[document.scrollingElement, ...document.querySelectorAll(".contract, .door, .board, .strip")].filter((panel) => panel.scrollWidth > panel.clientWidth + 1).map((panel) => panel.className || panel.tagName)');
+      const over = await page.evaluate('[document.scrollingElement, ...document.querySelectorAll(".contract, .board, .strip")].filter((panel) => panel.scrollWidth > panel.clientWidth + 1).map((panel) => panel.className || panel.tagName)');
       assert.deepEqual([width, pair, over], [width, pair, []]);
     }
   }
