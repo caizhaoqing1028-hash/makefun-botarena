@@ -14,7 +14,7 @@ test('the arena steps, plays with sealed bids, and follows the keyboard', async 
   await open(`arena?${SHOWN}&step=45`);
   assert.equal(await text('.duel h1'), 'Round 2, order 15 of 30 3 units, ceiling 25');
   assert.equal(await hash(), 'A22C51FF');
-  assert.deepEqual(await all('.score, .left, .seat'), ['125 points', '20 of 24 units left', 'Seat 2', '128 points +9', '8 5 of 24 units left', 'Seat 1 wins ties']);
+  assert.deepEqual(await all('.score, .left, .seat'), ['125 points', '20 of 24 units left', 'Seat 2', '128 points 119 + 9', '8 − 3 = 5 units left', 'Seat 1 wins ties']);
   assert.deepEqual(await all('.tally'), ['4 loaded', '19 loaded']);
   assert.deepEqual(await all('.bid :is(h2, .big)'), ['Taktik v2 bids', '19', 'Marge bids', '18']);
   assert.deepEqual(await all('.bid li'), ['19 > cost 9', '19 ≤ ceiling 25', '3 ≤ 20 units left', 'not the lowest', '18 > cost 9', '18 ≤ ceiling 25', '3 ≤ 8 units left', 'the lowest bid']);
@@ -90,8 +90,8 @@ test('every number and every crate on the arena is the engine\'s, order by order
     steps.forEach((step, i) => {
       const trucks = [0, 1].map((side) => {
         const [won, left, total, seat] = [step.winner === side, step.capacityBefore[side], step.totalAfter[side], step.seats.indexOf(side) + 1];
-        return [seat === 1 ? 'Seat 1 wins ties' : 'Seat 2', won ? `${total}points+${step.profit}` : `${total}points`,
-          `${won ? `${left} ${left - step.size}` : left} of 24 units left`, 24 - step.capacityAfter[side], won ? step.size : 0];
+        return [seat === 1 ? 'Seat 1 wins ties' : 'Seat 2', won ? `${total}points${total - step.profit} + ${step.profit}` : `${total}points`,
+          `${won ? `${left} − ${step.size} = ${left - step.size}` : `${left} of 24`} units left`, 24 - step.capacityAfter[side], won ? step.size : 0];
       });
       assert.deepEqual(shown[i].trucks, trucks, `seed ${seed}, step ${i + 1}`);
       assert.deepEqual(shown[i].bids, [0, 1].map((side) => [`${names[side]} ${step.bids[side] === null ? 'passes' : 'bids'}`, `${step.bids[side] ?? '–'}`, termsOf(step, side)]), `seed ${seed}, step ${i + 1}`);
