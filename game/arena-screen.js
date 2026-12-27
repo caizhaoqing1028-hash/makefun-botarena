@@ -6,6 +6,7 @@ import { botById } from './ten-built-in-bots.js';
 import { playComparison, winsOfBoth } from './comparison-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
+import { winningBid } from './why-an-order-was-won-or-lost.js';
 import { capacitySum, cargo, html, icon, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
@@ -32,7 +33,7 @@ export function openArena(root, app) {
 
   root.innerHTML = String(html`<section class="arena">
     <p class="the-rules">${THE_RULES.map((rule) => html`<span>${rule}</span>`)}</p>
-    <div class="yard"><div data-part="truck-0"></div><div class="duel"><div class="order-line" data-part="order"></div><div class="bids" data-part="bids"></div><div data-part="ruler"></div><div data-part="verdict"></div></div><div data-part="truck-1"></div></div>
+    <div class="yard"><div data-part="truck-0"></div><div class="duel"><div class="order-line" data-part="order"></div><div class="board"><div class="bids" data-part="bids"></div><div data-part="ruler"></div><div data-part="verdict"></div></div></div><div data-part="truck-1"></div></div>
     <div class="waybill" data-part="strip"></div>
     <div class="contract" data-part="contract"></div>
     <div class="controls"><div data-part="controls"></div><a class="door" href="#/compare" data-part="door"></a></div>
@@ -47,7 +48,7 @@ export function openArena(root, app) {
     paint(part('order'), html`${portrait(log.bots[0])}<h1><span>Playing ${step.playing} of 2</span> Order ${step.order} of ${RULES.orders} <small>${plural(step.size, 'unit')}, ceiling ${step.ceiling}</small></h1>${portrait(log.bots[1])}`);
     paint(part('bids'), [0, 1].map((side) => bidCard(log, step, side, sealed)));
     paint(part('ruler'), priceRuler(log, step, { sealed, small: true }));
-    paint(part('verdict'), html`<p class="verdict ${SIDE[winner] ?? ''}" style="--long:${text.length}">${text}</p>`);
+    paint(part('verdict'), html`<p class="verdict ${SIDE[winner] ?? ''}" style="--long:${text.length}">${text}</p><p class="instead">${instead(log, step, at, sealed)}</p>`);
     [0, 1].forEach((side) => paint(part(`truck-${side}`), truck(app, log, step, side, sealed)));
     paint(part('strip'), pointsByOrder(log, at, at + (sealed ? 0 : 1)));
     paint(part('contract'), contract(log, step, sealed));
@@ -134,6 +135,17 @@ function verdict(log, at, sealed) {
   return [step.decidedBy === 'only-valid' ? `${name} wins with ${won}, the only valid bid` : `${name} wins: ${won} is lower than ${lost}`, step.winner];
 }
 
+/** Under the verdict, in one sentence: what the bot that did not get the order could have done. */
+function instead(log, step, at, sealed) {
+  if (sealed) return `The lowest valid bid will win, seat ${RULES.tieGoesToSeat} at equal bids`;
+  if (at === log.steps.length - 1) return `All ${log.steps.length} orders are played: the higher score wins`;
+  if (step.winner === null) return validRange(step) === null ? `Its cost of ${costOf(step.size)} reaches its ceiling of ${step.ceiling}` : 'Any valid bid would have won it';
+  const { bid, blocked } = winningBid(step, 1 - step.winner);
+  const name = sideName(log, 1 - step.winner);
+  if (blocked) return blocked === 'no-capacity' ? `${name} has no room for ${plural(step.size, 'unit')}` : `${name} had no lower valid bid`;
+  return `${name} would have won it with ${bid}`;
+}
+
 /** How the duel ended: the higher total wins, equal totals are a draw. */
 const result = (log) => (log.winner === null ? `The duel is a draw, ${log.total.join(' to ')}` : `${sideName(log, log.winner)} wins the duel ${log.total[log.winner]} to ${log.total[1 - log.winner]}`);
 
@@ -147,7 +159,7 @@ function truck(app, log, step, side, sealed) {
   return html`<section class="truck ${SIDE[side]}">
     <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
     <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
-    <p class="left"><b>${capacitySum(step, side, won)}</b> of ${RULES.capacity} left</p>
+    <p class="left"><b>${capacitySum(step, side, won)}</b> ${won ? '' : `of ${RULES.capacity} `}units left</p>
     <div class="hold">${cargo(left, sealed ? left : step.capacityAfter[side])}</div>
     <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
   </section>`;
@@ -178,16 +190,16 @@ function lowest(step, side) {
   if (step.checks[side] !== 'valid') return [null, 'not a valid bid'];
   if (step.decidedBy === 'only-valid') return [true, 'only valid bid'];
   if (step.decidedBy === 'tie') return [won, `equal, seat ${step.seats.indexOf(side) + 1}`];
-  const enough = step.bids[1 - side] - (step.seats[RULES.tieGoesToSeat - 1] === side ? 0 : 1); // equal bids go to one seat
-  return [won, won ? 'the lowest bid' : enough > costOf(step.size) ? `${enough} would win` : 'not the lowest'];
+  return [won, won ? 'the lowest bid' : 'not the lowest'];
 }
 
 /** The bot interface: its type, with what each value can be, and under it the two calls of this order, which are all a bot sees. */
 function contract(log, step, sealed) {
   const views = [0, 1].map((side) => Object.entries(viewFromLog(step, side)));
-  const end = log.bots.some(({ id }) => botById(id)?.bid.length > 1) ? '}, random)' : '})';
+  const luck = log.bots.some(({ id }) => botById(id)?.bid.length > 1);
+  const end = luck ? '}, random)' : '})';
   const call = (name, values, answer) => html`<th scope="row"><span>${name}</span></th><td>bid({</td>${values.map(([key, value], i) => html`<td><i>${key}:</i> ${value}${i < values.length - 1 && ','}</td>`)}<td>${end}${answer}</td>`;
-  return html`<table><tr>${call('Bot interface', views[0].map(([key]) => [key, RANGES[key].join('–')]), html`: number | null <small>null is a pass</small>`)}</tr>
+  return html`<table><tr>${call('Bot interface', views[0].map(([key]) => [key, RANGES[key].join('–')]), html`: number | null${!luck && html` <small>null is a pass</small>`}`)}</tr>
     ${[0, 1].map((side) => html`<tr class="${SIDE[side]}">${call(sideName(log, side), views[side], sealed ? ' has answered' : html` returned <b>${step.bids[side] ?? 'null'}</b>`)}</tr>`)}</table>`;
 }
 

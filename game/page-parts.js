@@ -26,7 +26,7 @@ export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 export const sideName = (log, side) => botLabel(log.bots[side]);
 export const SIDE = ['a', 'b'];
 
-/** A side's capacity and its score at an order: the number, or the sum that changed it when it `won`. */
+/** A side's capacity at an order: the number, or the sum that changed it when it `won`. */
 export const capacitySum = (step, side, won) => (won ? html`${step.capacityBefore[side]} <i>−</i> ${step.size} <i>=</i> ${step.capacityAfter[side]}` : step.capacityBefore[side]);
 
 const FACES = ['sprint', 'marge', 'falke', 'pegel', 'krume', 'mitte', 'nachzug', 'taktik-1', 'taktik-2', 'zufall'];
