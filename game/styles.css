@@ -69,13 +69,13 @@ nav a[aria-current] { font-weight: 700; border-color: var(--ink); }
 .again { margin-left: -0.6rem; padding: 0 0.8rem; border-radius: 0.35rem; background: #1f7f43; color: #fff; }
 .again .icon { stroke: #fff; }
 .stamp.broken, .again.broken { background: var(--drop); }
-[data-screen="arena"] header { min-height: 4.6rem; }
-[data-screen="arena"] .brand { font-size: 2.1rem; line-height: 1.1; }
-[data-screen="arena"] .brand img { width: 2rem; height: 2.15rem; margin: 0 0.45rem 0 -0.1rem; vertical-align: -0.36rem; }
-[data-screen="arena"] .field span { font-size: 1.15rem; line-height: 1.1; }
-[data-screen="arena"] .field :is(b, input) { height: 2.65rem; font-size: 3.1rem; }
-[data-screen="arena"] .dice { width: 2.1rem; height: 2.1rem; margin: 0 0 0.45rem -0.8rem; }
-[data-screen="arena"] .stamp { height: 3.2rem; margin: 0 0 0.35rem -0.4rem; font-size: 1.15rem; }
+:is([data-screen="arena"], [data-screen="developer"]) header { min-height: 4.6rem; }
+:is([data-screen="arena"], [data-screen="developer"]) .brand { font-size: 2.1rem; line-height: 1.1; }
+:is([data-screen="arena"], [data-screen="developer"]) .brand img { width: 2rem; height: 2.15rem; margin: 0 0.45rem 0 -0.1rem; vertical-align: -0.36rem; }
+:is([data-screen="arena"], [data-screen="developer"]) .field span { font-size: 1.15rem; line-height: 1.1; }
+:is([data-screen="arena"], [data-screen="developer"]) .field :is(b, input) { height: 2.65rem; font-size: 3.1rem; }
+:is([data-screen="arena"], [data-screen="developer"]) .dice { width: 2.1rem; height: 2.1rem; margin: 0 0 0.45rem -0.8rem; }
+:is([data-screen="arena"], [data-screen="developer"]) .stamp { height: 3.2rem; margin: 0 0 0.35rem -0.4rem; font-size: 1.15rem; }
 .notice { flex-basis: 100%; font-weight: 700; color: #8c1710; }
 main { padding: 0.35rem var(--side-room) 0.2rem; }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
