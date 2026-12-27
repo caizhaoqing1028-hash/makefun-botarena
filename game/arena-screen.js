@@ -7,7 +7,7 @@ import { playComparison, winsOfBoth } from './comparison-screen.js';
 import { priceRuler } from './price-ruler.js';
 import { pointsByOrder } from './all-sixty-orders.js';
 import { winningBid } from './why-an-order-was-won-or-lost.js';
-import { capacitySum, cargo, html, icon, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
+import { cargo, html, icon, paint, plural, portrait, SIDE, sideName } from './page-parts.js';
 
 const SEALED_MS = 420;
 const OPEN_MS = 1150;
@@ -159,13 +159,13 @@ function truck(app, log, step, side, sealed) {
   return html`<section class="truck ${SIDE[side]}">
     <p class="driver"><label><span class="hidden">Bot ${SIDE[side].toUpperCase()}</span><select data-side="${side}">${choices}</select></label></p>
     <p class="score"><b>${total}</b><span>points${won && html`<br>${total - step.profit} + ${step.profit}`}</span></p>
-    <p class="left"><b>${capacitySum(step, side, won)}</b> ${won ? '' : `of ${RULES.capacity} `}units left</p>
+    <p class="left"><b>${won ? step.capacityAfter[side] : left}</b> units left <small>${won ? `${left} − ${step.size}` : `of ${RULES.capacity}`}</small></p>
     <div class="hold">${cargo(left, sealed ? left : step.capacityAfter[side])}</div>
     <p class="seat">Seat ${seat}${seat === RULES.tieGoesToSeat && ' wins ties'}</p>
   </section>`;
 }
 
-/** One side's bid, sealed or open, beside the four things it has to meet, each with its numbers. */
+/** One side's bid, sealed or open, beside the three things that make it valid, each with its numbers. */
 function bidCard(log, step, side, sealed) {
   const bid = step.bids[side];
   return html`<section class="bid ${SIDE[side]}${!sealed && step.winner === side ? ' won' : ''}"><h2><span>${sideName(log, side)}</span> ${sealed ? 'has bid' : bid === null ? 'passes' : 'bids'}</h2>
@@ -175,22 +175,13 @@ function bidCard(log, step, side, sealed) {
 
 const MET = { true: 'tick', false: 'cross', null: 'open' };
 
-/** The four things a bid must meet to win the order: [met, words]. Null is a question the bid has not come to. */
+/** What a valid bid needs: [met, words]. Null is a question the bid has not come to. */
 function terms(step, side, sealed) {
   const [cost, left, bid] = [costOf(step.size), step.capacityBefore[side], sealed ? null : step.bids[side]];
   const room = [sealed ? null : step.size <= left, `${step.size} ${step.size <= left ? '≤' : '>'} ${left} units left`];
-  if (bid === null) return [[null, `above cost ${cost}`], [null, `up to ceiling ${step.ceiling}`], room, [null, sealed ? 'lowest bid' : 'no bid']];
+  if (bid === null) return [[null, `above cost ${cost}`], [null, `up to ceiling ${step.ceiling}`], room];
   const above = step.checks[side] === 'not-whole' ? [false, 'not a whole number'] : [bid > cost, `${bid} ${bid > cost ? '>' : '≤'} cost ${cost}`];
-  return [above, [bid <= step.ceiling, `${bid} ${bid <= step.ceiling ? '≤' : '>'} ceiling ${step.ceiling}`], room, lowest(step, side)];
-}
-
-/** The last of the four: how this bid stands against the other one. */
-function lowest(step, side) {
-  const won = step.winner === side;
-  if (step.checks[side] !== 'valid') return [null, 'not a valid bid'];
-  if (step.decidedBy === 'only-valid') return [true, 'only valid bid'];
-  if (step.decidedBy === 'tie') return [won, `equal, seat ${step.seats.indexOf(side) + 1}`];
-  return [won, won ? 'the lowest bid' : 'not the lowest'];
+  return [above, [bid <= step.ceiling, `${bid} ${bid <= step.ceiling ? '≤' : '>'} ceiling ${step.ceiling}`], room];
 }
 
 /** The bot interface: its type, with what each value can be, and under it the two calls of this order, which are all a bot sees. */
