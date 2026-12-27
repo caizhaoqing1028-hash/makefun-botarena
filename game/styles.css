@@ -72,7 +72,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 /* Arena */
 .the-rules { display: flex; justify-content: space-between; gap: 0 0.6rem; margin: -0.35rem calc(-1 * var(--side-room)) 0; padding: 0 var(--side-room); background: var(--ink); color: #fff; font-size: 1.13rem; line-height: 1.75rem; white-space: nowrap; }
 .the-rules b { color: var(--label); }
-.arena { gap: 0.36rem; clip-path: inset(-0.4rem -100vw -2rem); }
+.arena { gap: 0.2rem; clip-path: inset(-0.4rem -100vw -2rem); }
 .order-line { display: flex; align-items: baseline; gap: 1.6rem; }
 .order-line > * { white-space: nowrap; }
 .order-line h1 { font-size: 1.85rem; line-height: 1.1; }
@@ -125,19 +125,25 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .hold .figure i { color: #c4d0cb; }
 
 /* The bot interface with this order's values in it */
-.contract { position: relative; padding: 0.25rem 0.9rem; border-radius: 0.35rem; background: var(--ink); color: #fff; }
-.contract h2 { position: absolute; top: 0.25rem; left: 0.9rem; font-size: 1.6rem; line-height: 1.6rem; }
+.behind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem; }
+.contract { position: relative; padding: 0.15rem 0.9rem 0.1rem; border-radius: 0.35rem; background: var(--ink); color: #fff; }
+.contract h2 { position: absolute; top: 0.3rem; left: 0.9rem; font-size: 1.6rem; line-height: 1.35rem; }
 .contract table { width: 100%; font: 1.4rem/1 "Cascadia Code", Consolas, monospace; }
 .contract .luck { font-size: 1.22rem; }
-.contract th, .contract td { height: 1.6rem; padding: 0; color: #c4d0cb; font-weight: 400; text-align: center; vertical-align: middle; white-space: nowrap; }
-.contract thead th:first-child { min-width: 15.2rem; padding-right: 0.7rem; text-align: right; }
+.contract th, .contract td { height: 1.55rem; padding: 0; color: #c4d0cb; font-weight: 400; text-align: center; vertical-align: middle; white-space: nowrap; }
+.contract thead th:first-child, .contract .range th { min-width: 11.2rem; padding-right: 0.7rem; text-align: right; }
 .contract thead b { color: var(--label); font-weight: 600; }
 .contract tbody th { width: 1%; text-align: left; }
 .contract tbody th span { display: block; width: max-content; max-width: 10.8rem; overflow: hidden; text-overflow: ellipsis; padding: 0.05rem 0.55rem 0; border-radius: 0.2rem; background: var(--side); color: #fff; font: 700 1.4rem/1.1 Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
-.contract td { font-size: 1.2em; color: #fff; }
-.contract small { color: #b9c8c1; font-size: 0.86em; }
+.contract td { font-size: 1.1em; color: #fff; }
+.contract .range > * { height: 1.25rem; color: #b9c8c1; font-size: 0.88em; text-align: center; }
 .contract td:last-child { color: #c4d0cb; font-size: 1em; }
-.contract td:last-child b { color: #fff; font-size: 1.2em; }
+.contract td:last-child b { color: #fff; font-size: 1.1em; }
+.door { display: grid; align-content: center; min-width: 13.4rem; padding: 0 0.9rem; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--paper); text-decoration: none; white-space: nowrap; }
+.door:hover { background: #fff3c4; }
+.door span { font-size: 1.35rem; line-height: 1.5rem; text-decoration: underline; text-underline-offset: 0.15em; }
+.door b { font-size: 1.65rem; line-height: 1.7rem; }
+.door small { color: var(--quiet); font-size: 1.15rem; line-height: 1.25rem; }
 
 .ruler { display: block; width: 100%; overflow: visible; }
 .ruler text { font-weight: 700; }
@@ -396,9 +402,9 @@ thead th { font-weight: 400; color: var(--quiet); vertical-align: bottom; }
   .numbers { display: none; }
   .lead-chart { min-width: 62rem; }
   .reasons, .rivals, .developer { grid-template-columns: minmax(0, 1fr); }
+  .behind, .two { grid-template-columns: minmax(0, 1fr); }
   .contract h2 { position: static; }
-  .contract thead th:first-child { min-width: 0; }
-  .contract thead small { display: block; }
+  .contract thead th:first-child, .contract .range th { min-width: 0; }
   .contract table, .contract .luck { font-size: 0.95rem; }
   .reason, .league .over p, [data-part="sum"], .glance h2, .league h1 { white-space: normal; }
   .league .over { flex-wrap: wrap; gap: 0 1.6rem; }
