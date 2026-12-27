@@ -129,15 +129,16 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .instead { padding-bottom: 0.3rem; font-size: 1.36rem; line-height: 1.4rem; text-align: center; white-space: nowrap; }
 
 /* The bot interface: its type and this order's two calls, one under the other */
-.contract { margin-top: -0.55rem; padding: 0.35rem 0.9rem; border-radius: 0 0 0.7rem 0.7rem; background: var(--ink); color: #c4d0cb; box-shadow: var(--lift); } /* one card with the points above it */
+.contract { margin-top: -0.55rem; padding: 0.35rem 0.9rem; border-radius: 0 0 0.7rem 0.7rem; border-top: var(--edge); background: var(--paper); color: var(--quiet); box-shadow: var(--lift); } /* one card with the points above it */
 .arena .waybill { border: 0; border-radius: 0.7rem 0.7rem 0 0; }
 .contract table { width: auto; font: 1.16rem/1 "Cascadia Code", Consolas, monospace; }
 .contract :is(th, td) { height: 1.55rem; padding: 0 0.55em 0 0; font-weight: 400; text-align: left; vertical-align: middle; white-space: nowrap; }
-.contract th span { display: block; width: max-content; margin-right: 0.3rem; overflow: hidden; text-overflow: ellipsis; color: #fff; font: 700 1.35rem/1.4rem Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
-.contract :is(.a, .b) th span { max-width: 7.7rem; padding: 0 0.55rem; border-radius: 0.2rem; background: var(--side); }
-.contract i { color: var(--label); font-style: normal; }
-.contract :is(.a, .b) td { color: #fff; }
-.contract b { font-size: 1.12em; }
+.contract th span { display: block; width: max-content; margin-right: 0.3rem; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 700 1.35rem/1.4rem Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
+.contract :is(.a, .b) th span { max-width: 7.7rem; padding: 0 0.55rem; border-radius: 0.2rem; background: var(--side); color: #fff; }
+.contract i { color: #86590a; font-style: normal; }
+.contract :is(.a, .b) td { color: var(--ink); }
+.contract b { font-size: 1.3em; }
+.contract :is(.a, .b) b { color: var(--side); }
 .contract small { margin-left: 0.5em; font: 1.2rem/1 Bahnschrift, "DIN Alternate", "Roboto Condensed", Narrowed, sans-serif; }
 
 .ruler { display: block; width: 100%; overflow: visible; }
